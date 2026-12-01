@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = process.cwd();
-const SITE = 'https://ehsanulhaquesiam.netlify.app';
+const SITE = 'https://ehsiam.me';
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const slugify = (s) =>
@@ -47,7 +47,7 @@ const AI_BOTS = [
 ];
 write(
   'robots.txt',
-  `# robots.txt for ehsanulhaquesiam.netlify.app
+  `# robots.txt for ehsiam.me
 # Generated ${TODAY} from assets/data. Do not edit by hand.
 
 User-agent: *

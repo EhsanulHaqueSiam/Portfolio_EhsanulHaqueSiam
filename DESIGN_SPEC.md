@@ -280,7 +280,7 @@ styled as a stamped file link. Big `OPEN TO WORK — 2026` stamp (`.stamp-on-ink
 On ink (continuous with Contact — footer sits inside the same ink field, hairline-topped).
 Three mono columns: (1) `© 2026 EHSANUL HAQUE SIAM — DHAKA, BANGLADESH`,
 (2) colophon: `SET IN FRAUNCES, INSTRUMENT SANS & SPLINE SANS MONO · BUILT WITH ASTRO 7 ·
-DEPLOYED ON NETLIFY`, (3) quick links + `RETURN TO MASTHEAD ↑` (`#main-content`).
+DEPLOYED ON VERCEL`, (3) quick links + `RETURN TO MASTHEAD ↑` (`#main-content`).
 Keep GitHub/LinkedIn/Email aria-labeled links.
 
 ### SocialLinks (fixed rail)

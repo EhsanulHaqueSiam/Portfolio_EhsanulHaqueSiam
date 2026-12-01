@@ -4,6 +4,7 @@ dist
 test-results
 *.log
 .netlify
+.vercel
 .playwright-cli
 .playwright-report
 .playwright-results
@@ -11,3 +12,4 @@ playwright-report
 .astro
 .DS_Store
 PRODUCT.md
+.env*

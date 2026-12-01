@@ -16,7 +16,7 @@ import {
 import type { PaperDetail } from '../data/papers';
 
 export const SITE = {
-  url: 'https://ehsanulhaquesiam.netlify.app',
+  url: 'https://ehsiam.me',
   name: 'Ehsanul Haque Siam Portfolio',
   shortName: 'Siam Portfolio',
   locale: 'en_US',
@@ -41,7 +41,7 @@ const ORG_URLS: Record<string, string> = {
   'Deepchain Labs': 'https://deepchainlabs.com',
   'BetaScript LLC': 'https://betascript.online',
   BDTracks: 'https://bdtracks.com',
-  Unies: 'https://ehsanulhaquesiam.netlify.app/#experience',
+  Unies: 'https://ehsiam.me/#experience',
   AIUB: 'https://www.aiub.edu/',
 };
 

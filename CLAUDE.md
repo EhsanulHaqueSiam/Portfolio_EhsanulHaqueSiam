@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack (migrated to Astro 7, July 2026)
 
-This repository **is the primary, standalone project** and is what deploys to Netlify.
+This repository **is the primary, standalone project** and is what deploys to Vercel.
 It was migrated from a Vite React SPA to **Astro 7 (static output, no SSR)**.
 
 - The whole site is one React island (`<App client:load page=... />`) mounted by
@@ -12,7 +12,7 @@ It was migrated from a Vite React SPA to **Astro 7 (static output, no SSR)**.
   Astro server-renders it to
   static HTML at build time (SEO/AEO/GEO), then hydrates it for sounds, the dock, the
   project pile and the Resume overlay.
-- **No SSR / no adapter** — `output: 'static'`. Netlify serves the pre-built `dist/`.
+- **No SSR / no adapter** — `output: 'static'`. Vercel serves the pre-built `dist/`.
 - React 19, Tailwind v3 (via PostCSS), framer-motion 11, ui-sdk (`@ui-sdk/react`, beta) for
   controls with real keyboard/ARIA behaviour (Segmented Control, Collapsible).
 - Every internal link ends in `/` (`trailingSlash: 'always'`): pages are folders, and the
@@ -31,11 +31,11 @@ bun run seo:gen      # regenerate public SEO files only
 bun run test         # vitest + jsdom: wiring tests and the ui-sdk agent test (src/**/*.test.tsx)
 ```
 
-Uses Bun locally; Netlify runs `npm run build` with `NODE_VERSION=24` (see netlify.toml; Astro 7 needs Node >=22.23.4, and an older pin fails every deploy).
+Uses Bun locally; Vercel runs `npm run build` on Node 24 (`engines` in package.json; Astro 7 needs Node >=22.23.4, and an older pin fails every deploy). Headers, cache rules and redirects live in vercel.json.
 
 ## Git / Deploy Process
 
-Work directly in this repo. Netlify auto-deploys the `main` branch of the GitHub remote.
+Work directly in this repo. Vercel auto-deploys the `main` branch of the GitHub remote to https://ehsiam.me (DNS on Cloudflare).
 
 1. **Images**: WebP only — no PNG/JPG/JPEG (the favicon and app icon PNGs in `public/images/` excepted).
 2. **Commit messages**: clean, no `Co-Authored-By: Claude` attribution.

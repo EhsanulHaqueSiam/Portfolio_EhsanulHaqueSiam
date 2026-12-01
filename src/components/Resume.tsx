@@ -97,7 +97,7 @@ function Header({ academic = false }: { academic?: boolean }) {
       [profile.email, `mailto:${profile.email}`],
       [bare(profile.linkedin), profile.linkedin],
       [bare(profile.github), profile.github],
-      ['ehsanulhaquesiam.netlify.app', 'https://ehsanulhaquesiam.netlify.app'],
+      ['ehsiam.me', 'https://ehsiam.me'],
     ],
     // research identities get their own line so neither line wraps
     ...(academic ? [[[bare(profile.orcid), profile.orcid], ['Google Scholar', profile.scholar]] as [string, string][]] : []),

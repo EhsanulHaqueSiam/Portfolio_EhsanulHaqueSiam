@@ -1,5 +1,5 @@
-# robots.txt for ehsanulhaquesiam.netlify.app
-# Generated 2026-11-24 from assets/data. Do not edit by hand.
+# robots.txt for ehsiam.me
+# Generated 2026-12-01 from assets/data. Do not edit by hand.
 
 User-agent: *
 Allow: /
@@ -89,4 +89,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://ehsanulhaquesiam.netlify.app/sitemap.xml
+Sitemap: https://ehsiam.me/sitemap.xml
