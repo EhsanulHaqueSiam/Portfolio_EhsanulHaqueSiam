@@ -30,8 +30,8 @@ function RepoCard({ r, defaultOpen }: { r: OpenSourceRepo; defaultOpen: boolean 
         <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-border bg-card">
           {r.logo === 't3' ? (
             <T3Mark className="h-full w-full" />
-          ) : r.logo === 'ardia' ? (
-            <img src="/images/icons/ardia.webp" alt="" width={40} height={40} loading="lazy" className="h-full w-full object-cover" />
+          ) : r.logo === 'ardia' || r.logo === 'nuvio' ? (
+            <img src={`/images/icons/${r.logo}.webp`} alt="" width={40} height={40} loading="lazy" className="h-full w-full object-cover" />
           ) : (
             <Brand name="betterAuth" className="icon-pop h-5 w-5" />
           )}

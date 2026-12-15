@@ -4,7 +4,7 @@ export type PrState = 'merged' | 'open' | 'closed';
 export type OpenSourceRepo = {
   name: string;
   repo: string;
-  logo: 't3' | 'betterAuth' | 'ardia';
+  logo: 't3' | 'betterAuth' | 'ardia' | 'nuvio';
   stars: number;
   /** What the merged PRs did, in a few words, for the CV's Open Source line. */
   cv: string;
