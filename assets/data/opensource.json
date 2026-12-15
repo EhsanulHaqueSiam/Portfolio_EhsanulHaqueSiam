@@ -33,5 +33,15 @@
     "prs": [
       { "number": 3375, "title": "Linux: `ardia <command>` reaches the command when ~/.local/bin comes after /usr/bin", "state": "merged" }
     ]
+  },
+  {
+    "name": "Nuvio",
+    "repo": "NuvioMedia/NuvioDesktop",
+    "logo": "nuvio",
+    "stars": 2338,
+    "cv": "Linux HiDPI player controls",
+    "prs": [
+      { "number": 704, "title": "fix(linux): stop controls overlay flicker on odd-sized windows", "state": "merged" }
+    ]
   }
 ]
