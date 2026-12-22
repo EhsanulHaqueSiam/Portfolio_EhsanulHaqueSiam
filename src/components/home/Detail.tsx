@@ -273,7 +273,7 @@ export function ProjectPage({ p }: { p: Project }) {
         )}
       </header>
       {cs.results.length > 0 && (
-        <dl className="enter mt-6 grid grid-cols-2 overflow-hidden border border-border sm:grid-cols-4" style={{ '--n': 2 } as React.CSSProperties}>
+        <dl className="enter mt-6 grid grid-cols-2 overflow-hidden border border-border sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none" style={{ '--n': 2 } as React.CSSProperties}>
           {cs.results.map((r) => (
             <div key={r.label} className="flex flex-col-reverse border-border px-3 py-3.5 [&:nth-child(-n+2)]:border-b sm:[&:nth-child(-n+2)]:border-b-0 [&:not(:last-child)]:border-r [&:nth-child(2)]:border-r-0 sm:[&:nth-child(2)]:border-r">
               <dt className="mt-1.5 text-[14px] text-muted-foreground">{r.label}</dt>

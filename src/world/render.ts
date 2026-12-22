@@ -555,8 +555,8 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
       for (const s of sparks) put(s.x, s.y - cam, s.wet ? PAINT[f.theme].bubble : px(M.ice, day ? 9 : 8));
       lantern(day, f.light, f.cats ?? []);
       if (f.companion !== false) {
-        // Wide screens keep a lane free for the cat; on phones it swims behind text, but not behind captions.
-        shy = narrow ? 180 : 255;
+        // Wide screens keep a lane free for the cat; elsewhere it swims behind text, but not behind captions.
+        shy = W < 312 ? 180 : 255;
         companion(day, f.still ?? false);
         shy = 90;
       }
