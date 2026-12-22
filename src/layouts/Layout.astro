@@ -1,5 +1,6 @@
 ---
 // Self-hosted variable fonts (hashed into /_astro/ → immutable cache, CSP stays 'self')
+import serifWoff2 from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
 import geistWoff2 from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
@@ -12,8 +13,6 @@ interface Props {
   title?: string;
   description?: string;
   canonical?: string;
-  /** Home only: preload the animated banner (the LCP image). */
-  preloadBanner?: boolean;
   ogType?: 'profile' | 'article' | 'website';
   /** Keep the page out of search results (the 404). */
   noindex?: boolean;
@@ -25,7 +24,6 @@ const {
   title = META.title,
   description = META.description,
   canonical = `${SITE.url}/`,
-  preloadBanner = false,
   ogType = 'website',
   noindex = false,
   jsonLd = buildJsonLd(),
@@ -132,11 +130,9 @@ const lastModified = new Date().toISOString().slice(0, 10);
     <!-- Resource hints (fonts are self-hosted and bundled, no font CDN needed) -->
     <link rel="dns-prefetch" href="https://github-contributions-api.jogruber.de" />
 
-    <!-- Above-the-fold font preload (hero name) -->
+    <!-- Above-the-fold fonts: the name is the largest paint -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href={serifWoff2} />
     <link rel="preload" as="font" type="font/woff2" crossorigin href={geistWoff2} />
-
-    <!-- LCP image: the banner above the profile row -->
-    {preloadBanner && <link rel="preload" as="image" type="image/webp" href="/images/banner-anim.webp" fetchpriority="high" media="(prefers-reduced-motion: no-preference)" />}
 
     <!-- Structured Data -->
     {/* Escape `<` so third-party text (Crossref authors) can never close the script tag. */}
@@ -147,8 +143,8 @@ const lastModified = new Date().toISOString().slice(0, 10);
          via inline opacity:0 so crawlers and JS-off visitors always see it. */
       html.no-js [style*='opacity:0'],
       html.no-js [style*='opacity: 0'],
-      html.no-js [style*='transform:translate'],
-      html.no-js [style*='transform: translate'] {
+      html.no-js [style*='transform:translate']:not(.odo-strip),
+      html.no-js [style*='transform: translate']:not(.odo-strip) {
         opacity: 1 !important;
         transform: none !important;
         visibility: visible !important;

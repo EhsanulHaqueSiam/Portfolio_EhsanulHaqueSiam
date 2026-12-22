@@ -10,8 +10,8 @@ It was migrated from a Vite React SPA to **Astro 7 (static output, no SSR)**.
 - The whole site is one React island (`<App client:load page=... />`) mounted by
   every page in `src/pages/` (home, `publications/`, `publications/[slug]`, `work/[slug]`).
   Astro server-renders it to
-  static HTML at build time (SEO/AEO/GEO), then hydrates it for sounds, the dock, the
-  project pile and the Resume overlay.
+  static HTML at build time (SEO/AEO/GEO), then hydrates it for the pixel world, sounds
+  and the Resume overlay.
 - **No SSR / no adapter** — `output: 'static'`. Vercel serves the pre-built `dist/`.
 - React 19, Tailwind v3 (via PostCSS), framer-motion 11, ui-sdk (`@ui-sdk/react`, beta) for
   controls with real keyboard/ARIA behaviour (Segmented Control, Collapsible).
@@ -62,10 +62,11 @@ src/
 ├── pages/404.astro           # static 404 (noindex)
 ├── layouts/Layout.astro      # <head>: meta, OG/Twitter, JSON-LD, fonts, favicons, no-JS reveal
 ├── seo/schema.ts             # builds full JSON-LD @graph + META from content.ts (data-driven)
-├── App.tsx                   # one column between dashed rails; picks home or publications
-├── components/home/          # Nov 2026 redesign: chrome (Nav, Section, Dock), Profile, Shipped,
-│                             #   OpenSource, Rows (Experience/Research/Education), StackActivity,
-│                             #   Publications, icons + brandPaths (Simple Icons, CC0)
+├── App.tsx                   # picks the home descent or an inner page under a strip of the world
+├── world/                    # the pixel world, no React: ramps, scene, render, mount, strip (see DESIGN.md)
+├── components/home/          # Descent (home), World (canvas + cats), chrome (Nav, Section, Footer), Detail
+│                             #   (work, project, paper, 404), OpenSource, StackActivity, CommandMenu, Badge,
+│                             #   Rows helpers, icons + brandPaths (Simple Icons, CC0)
 ├── components/Resume.tsx     # CV overlay: #resume, and #resume-print for hq's PDF printer
 ├── components/ui/            # Icons, ThemeToggle (still used)
 ├── lib/sound.ts              # synthesized Web Audio UI sounds, toggle persisted in localStorage `sound`
@@ -88,14 +89,16 @@ scripts/generate-seo.mjs      # prebuild: regenerates public/{robots.txt,sitemap
   version). Its components are unstyled; their CSS is in `index.css` under `[data-slot=...]`,
   and `@layer ui-sdk;` is declared at the top of that file.
 - `assets/data/site.json` is hand-kept presentation data: project icons, employer logos and
-  links, the role-line phrases, the closing quote and the home Journey eras (`journey`). Facts stay in the hq-generated JSON.
+  links, the closing quote, the large home projects (`shots`) and the current job's three numbers
+  (`feats`, each checked against hq's highlights at build). Facts stay in the hq-generated JSON.
 - **Astro 7** static output with `@astrojs/react`. **Framer Motion 11** via `LazyMotion` + `m`
   (strict mode: import `m`, never `motion`).
 - **TailwindCSS v3**, shadcn-style HSL tokens in `src/index.css` (`:root` light, `.dark` true
   black). Class dark mode, default dark, `ThemeToggle` saves localStorage `theme`.
 - Fonts: Geist (sans), Geist Mono, Instrument Serif (`font-serif`, display titles).
-- Shell utilities in `index.css`: `.rails` (680px column, dashed sides), `.hatch` (section band),
-  `.press`, `.icon-pop` / `.icon-nudge` (hover micro-animations), `.sticker`, `.pile` / `.print`.
+- The home page is a descent through one pixel world (`src/world`, rules in DESIGN.md). Text blocks need
+  `data-hollow` so the world clears behind them; `data-world` marks the water line, seabed, pipe and fire.
+  `bun scripts/world-shot.ts out.png night|day W H rows` renders frames without a browser.
 - Open source section: `assets/data/opensource.json` is hand-kept (PR numbers, titles, fallback
   stars); `loadOpenSource()` refreshes stars and merged/open state from the GitHub API at build
   (set `GITHUB_TOKEN` to lift the 60 req/h limit) and drops closed-unmerged PRs.
@@ -106,6 +109,5 @@ scripts/generate-seo.mjs      # prebuild: regenerates public/{robots.txt,sitemap
 ### Image Handling
 - WebP in `public/images/` (projects/, achievements/, publications/, education/).
 - Helpers in `content.ts`: `getProjectImage()`, `getAchievementImage()`, `getPublicationImage()`.
-- Header banner (pixel art, generated Nov 2026): `public/images/banner-anim.webp` is a 10-frame
-  loop (falling water, foam, twinkling fireflies) made from the still `banner.webp`, which
-  reduced-motion visitors get instead. The loop is the LCP image, preloaded in `Layout.astro`.
+- `descent-night.webp` / `descent-day.webp` are 480x270 stills of the first screen for visitors without
+  JavaScript, and `og-image.*` is a capture of the night hero. Redo them when the hero art changes.

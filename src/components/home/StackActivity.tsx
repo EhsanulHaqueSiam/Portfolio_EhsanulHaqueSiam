@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { profile, quote, skills } from '../../data/content';
+import { profile, skills } from '../../data/content';
 import { haptic } from '../../lib/haptics';
 import { sound } from '../../lib/sound';
 import { HeaderLink, Section } from './chrome';
-import { Badge } from './Badge';
 import { RollNumber } from './RollNumber';
-import { ShipEdit, Signature } from './Signature';
 
 // Short tab labels for the skills.json categories; unlisted ones show only under "All".
 const TABS: Record<string, string> = {
@@ -31,7 +29,9 @@ export function Stack() {
   return (
     <Section
       id="stack"
-      title="Tech Stack"
+      title="Tech stack"
+      year="2022"
+      side="wide"
       aside={
         <SegmentedControl
           onPointerDown={() => {
@@ -60,11 +60,8 @@ export function Stack() {
         </SegmentedControl>
       }
     >
-      <p aria-hidden="true" className="-mt-1 mb-2 hidden font-mono text-[11px] text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:block">
-        ( hover to play )
-      </p>
       {/* Keyed by tab so a new filter re-staggers every chip in. */}
-      <ul key={tab} className="flex flex-wrap gap-1.5">
+      <ul key={tab} className="chips">
         {unique.map((name, i) => (
           <li key={name} className={changed ? 'swap-in' : undefined} style={{ '--n': Math.min(i, 16) } as React.CSSProperties}>
             {/* biome-ignore lint/a11y/noStaticElementInteractions: hover/tap only plays a note; the chip has no action */}
@@ -75,7 +72,7 @@ export function Stack() {
                 sound.note(i);
                 haptic();
               }}
-              className="press inline-block cursor-default rounded-md border border-border bg-card px-2.5 py-1 text-[12.5px] text-foreground/85 transition-colors hover:border-foreground/30 hover:text-foreground"
+              className="press chip"
             >
               {name}
             </span>
@@ -157,8 +154,8 @@ export function Activity() {
   };
 
   return (
-    <Section id="github" title="GitHub Activity" aside={<HeaderLink href={profile.github}>@{USER}</HeaderLink>}>
-      <div ref={ref} className="relative">
+    <Section id="github" year="2022" side="wide" title="A year of commits" aside={<HeaderLink href={profile.github}>@{USER}</HeaderLink>}>
+      <div ref={ref} className="relative mt-7">
         {failed && <p className="text-[13px] text-muted-foreground">Couldn’t load contributions right now. Try the GitHub link above.</p>}
         {!failed && (
           <>
@@ -183,15 +180,15 @@ export function Activity() {
             >
               {days ? (
                 <svg viewBox={`0 0 ${weeks.length * 12} 84`} className="block h-auto w-full min-w-[520px] overflow-visible" role="img" aria-label={`${total} contributions in the last year`}>
-                  {weeks.map((w, x) => w.map((d, y) => <rect key={d.date} data-i={x * 7 + y} x={x * 12} y={y * 12} width={10} height={10} rx={2} fill={FILL[d.level] ?? FILL[0]} />))}
-                  <rect ref={ring} className="gh-ring" x={-1.5} y={-1.5} width={13} height={13} rx={3} />
+                  {weeks.map((w, x) => w.map((d, y) => <rect key={d.date} data-i={x * 7 + y} x={x * 12} y={y * 12} width={10} height={10} fill={FILL[d.level] ?? FILL[0]} />))}
+                  <rect ref={ring} className="gh-ring" x={-1.5} y={-1.5} width={13} height={13} />
                 </svg>
               ) : (
                 // The empty grid, at the loaded grid's exact size, so nothing moves when the data lands.
                 <svg viewBox="0 0 636 84" aria-hidden="true" className="block h-auto w-full min-w-[520px]">
                   <defs>
                     <pattern id="gh-cell" width="12" height="12" patternUnits="userSpaceOnUse">
-                      <rect width="10" height="10" rx="2" fill={FILL[0]} />
+                      <rect width="10" height="10" fill={FILL[0]} />
                     </pattern>
                   </defs>
                   <rect width="636" height="84" fill="url(#gh-cell)" />
@@ -199,7 +196,7 @@ export function Activity() {
               )}
             </div>
             <span ref={tip} aria-hidden="true" className="gh-tip" />
-            <div className="mt-2 flex items-center justify-between gap-3 text-[12px] text-muted-foreground">
+            <div className="mt-2 flex items-center justify-between gap-3 text-[14px] text-muted-foreground">
               <span className="tabular-nums">
                 {days ? (
                   <>
@@ -212,7 +209,7 @@ export function Activity() {
               <span className="flex items-center gap-1">
                 Less
                 {FILL.map((f) => (
-                  <span key={f} className="h-2.5 w-2.5 rounded-[2px]" style={{ background: f }} />
+                  <span key={f} className="h-2.5 w-2.5" style={{ background: f }} />
                 ))}
                 More
               </span>
@@ -221,60 +218,5 @@ export function Activity() {
         )}
       </div>
     </Section>
-  );
-}
-
-export function Outro() {
-  return (
-    <section aria-labelledby="outro-title">
-      <div className="hatch" aria-hidden="true" />
-      {/* Phones: the badge hangs centred above the heading, which moves down to make room.
-          sm and up: it hangs in the right-hand gutter beside the text. */}
-      <div className="relative px-4 pb-10 pt-[320px] text-center sm:pt-12">
-        <Badge />
-        <h2 id="outro-title" className="font-serif text-[30px] leading-none">
-          Scrolled Too Far
-        </h2>
-        <p className="mx-auto mt-3 max-w-[34ch] text-[14px] leading-[2.1] text-muted-foreground">If you read this far, you might like what I <ShipEdit>build</ShipEdit>. My inbox is open.</p>
-        <a
-          href={`mailto:${profile.email}`}
-          onMouseEnter={sound.tick}
-          onClick={() => haptic()}
-          className="press group mt-5 inline-flex items-center gap-1.5 rounded-full bg-foreground px-5 py-2 text-[13px] font-medium text-background"
-        >
-          Let’s talk <span className="icon-nudge">→</span>
-        </a>
-        <Signature className="mx-auto mt-7 block w-[132px] text-foreground/85" />
-      </div>
-    </section>
-  );
-}
-
-/** The closing quote, after samworks. */
-export function Quote() {
-  return (
-    <div className="border-t border-dashed border-border px-4 py-12 text-center">
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="mx-auto h-6 w-6 text-muted-foreground" fill="currentColor">
-        <path d="M7.2 6C4.9 7.2 3.5 9.3 3.5 12.3V18h6v-6H6.7c.1-1.8 1-3 2.6-3.8L7.2 6zm10 0c-2.3 1.2-3.7 3.3-3.7 6.3V18h6v-6h-2.8c.1-1.8 1-3 2.6-3.8L17.2 6z" />
-      </svg>
-      <figure className="mt-4">
-        <blockquote className="mx-auto max-w-[28ch] text-balance font-serif text-[30px] italic leading-[1.2]">
-          {/* Words stagger in when the block reveals (motion-primitives' TextEffect, see .qw in index.css). */}
-          {`“${quote.text}”`.split(' ').map((w, j, all) => (
-            <span key={`${w}-${j}`}>
-              <span className="qw" style={{ '--w': j } as React.CSSProperties}>
-                {w}
-              </span>
-              {j < all.length - 1 && ' '}
-            </span>
-          ))}
-        </blockquote>
-        <figcaption className="mt-5 flex items-center justify-center gap-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-          <span className="h-px w-10 bg-border" aria-hidden="true" />
-          {quote.by}
-          <span className="h-px w-10 bg-border" aria-hidden="true" />
-        </figcaption>
-      </figure>
-    </div>
   );
 }

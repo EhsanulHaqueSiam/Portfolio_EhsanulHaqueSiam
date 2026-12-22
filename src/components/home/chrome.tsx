@@ -1,46 +1,45 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type MotionValue, m, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { m, useScroll } from 'framer-motion';
 import { profile } from '../../data/content';
 import { haptic } from '../../lib/haptics';
 import { togglePlain, usePlain } from '../../lib/plain';
 import { sound, toggleSound, useSoundOn } from '../../lib/sound';
-import { ArrowUpRightIcon, EmailIcon, GitHubIcon, LinkedInIcon, ResumeIcon } from '../ui/Icons';
+import { ArrowUpRightIcon } from '../ui/Icons';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { CommandMenu } from './CommandMenu';
-import { Brand, SpeakerIcon } from './icons';
-import { DockCat } from './PixelCat';
+import { SpeakerIcon } from './icons';
 
-/** Every place to reach Siam, in dock order. `sep` puts a divider before the item. */
+/** Every place to reach Siam. */
 export const links = [
-  { label: 'Email', href: `mailto:${profile.email}`, icon: <EmailIcon className="h-full w-full" /> },
-  { label: 'GitHub', href: profile.github, icon: <GitHubIcon className="h-full w-full" /> },
-  { label: 'X', href: profile.x, icon: <Brand name="x" className="h-full w-full" /> },
-  { label: 'LinkedIn', href: profile.linkedin, icon: <LinkedInIcon className="h-full w-full" /> },
-  { label: 'Google Scholar', href: profile.scholar, icon: <Brand name="scholar" className="h-full w-full" /> },
-  { label: 'ORCID', href: profile.orcid, icon: <Brand name="orcid" className="h-full w-full" /> },
-  { label: 'CV', href: '#resume', icon: <ResumeIcon className="h-full w-full" />, sep: true },
-];
-
-/** Extra profiles shown as Contact chips but kept out of the dock. */
-export const moreLinks = [
-  { label: 'ResearchGate', href: profile.researchgate, icon: <Brand name="researchgate" className="h-full w-full" /> },
+  { label: 'Email', href: `mailto:${profile.email}` },
+  { label: 'GitHub', href: profile.github },
+  { label: 'X', href: profile.x },
+  { label: 'LinkedIn', href: profile.linkedin },
+  { label: 'Google Scholar', href: profile.scholar },
+  { label: 'ORCID', href: profile.orcid },
+  { label: 'ResearchGate', href: profile.researchgate },
+  { label: 'CV', href: '#resume' },
 ];
 
 export const isExternal = (href: string) => href.startsWith('http');
 export const ext = (href: string) => (isExternal(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 
-/** A titled block between hatched bands. `aside` sits right of the title (a link or a hint). */
-export function Section({ id, title, aside, children, flush }: { id?: string; title: ReactNode; aside?: ReactNode; children: ReactNode; flush?: boolean }) {
+/** Which side of the world a block sits on; the scenery keeps the other side. */
+export type Side = 'left' | 'mid' | 'right' | 'wide';
+
+/**
+ * A block of the page. `data-hollow` tells the world to go to page color behind it
+ * (world/scene.ts), which is what keeps text readable over the art. `year` feeds the depth gauge.
+ */
+export function Section({ id, title, aside, lede, year, side = 'left', children }: { id?: string; title: ReactNode; aside?: ReactNode; lede?: ReactNode; year?: string; side?: Side; children?: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={id && `${id}-title`} className="scroll-mt-16">
-      <div className="hatch" aria-hidden="true" />
-      <div className={flush ? 'pt-4' : 'px-4 py-5'}>
-        <div className={`mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2 ${flush ? 'px-4' : ''}`}>
-          <h2 id={id && `${id}-title`} className="text-balance font-serif text-[28px] leading-none tracking-[-0.01em]">
-            {title}
-          </h2>
-          {aside && <div className="text-xs text-muted-foreground">{aside}</div>}
+    <section id={id} data-year={year} data-side={side} aria-labelledby={id && `${id}-title`} className="zone">
+      <div data-hollow="" data-reveal="">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <h2 id={id && `${id}-title`}>{title}</h2>
+          {aside && <div className="text-[14px]">{aside}</div>}
         </div>
+        {lede && <div className="lede">{lede}</div>}
         {children}
       </div>
     </section>
@@ -69,7 +68,7 @@ export function SoundToggle() {
         toggleSound();
         haptic('selection');
       }}
-      className="press group grid h-8 w-8 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:text-foreground"
+      className="press group grid h-9 w-9 place-items-center text-foreground/85 transition-colors hover:text-foreground"
     >
       <SpeakerIcon on={on} className="icon-pop h-4 w-4" />
     </button>
@@ -102,6 +101,13 @@ export function Nav({ current }: { current: Page }) {
   const listRef = useRef<HTMLUListElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
   const placed = useRef(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(scrollY > 40);
+    on();
+    addEventListener('scroll', on, { passive: true });
+    return () => removeEventListener('scroll', on);
+  }, []);
   const active = PARENT[current];
   const target = hovered ?? active;
 
@@ -141,14 +147,14 @@ export function Nav({ current }: { current: Page }) {
   }, [place]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
+    <header className="site-nav" data-scrolled={scrolled || current !== 'home' || undefined}>
       {current === 'paper' && <ReadingProgress />}
-      <nav aria-label="Primary" className="flex items-center justify-between gap-3 px-4 py-2.5">
-        <a href="/" className="font-serif text-[26px] leading-none" onMouseEnter={sound.tick}>
+      <nav aria-label="Primary" className="flex items-center justify-between gap-3">
+        <a href="/" className="font-serif text-[30px] leading-none" onMouseEnter={sound.tick}>
           Siam
         </a>
         <div className="flex items-center gap-1 sm:gap-3">
-          <ul ref={listRef} className="relative flex items-center gap-3 text-[13px] sm:gap-4" onMouseLeave={() => setHovered(null)}>
+          <ul ref={listRef} className="relative flex items-center gap-3.5 text-[14px] sm:gap-5" onMouseLeave={() => setHovered(null)}>
             {NAV.map((it) => (
               <li key={it.label} className={it.label === 'Projects' ? 'hidden sm:block' : undefined}>
                 <a
@@ -159,7 +165,7 @@ export function Nav({ current }: { current: Page }) {
                     setHovered(it.label);
                     sound.tick();
                   }}
-                  className="block py-1 text-muted-foreground transition-colors hover:text-foreground aria-[current]:text-foreground"
+                  className="block py-2 text-foreground/85 transition-colors hover:text-foreground aria-[current]:text-foreground"
                 >
                   {it.label}
                 </a>
@@ -167,10 +173,10 @@ export function Nav({ current }: { current: Page }) {
             ))}
             <span ref={dotRef} aria-hidden="true" className="nav-dot" />
           </ul>
-          <div className="ml-1 flex items-center gap-1.5">
+          <div className="-mr-2 flex items-center">
             <CommandMenu />
             <SoundToggle />
-            <ThemeToggle className="!h-8 !w-8 border border-border" />
+            <ThemeToggle />
           </div>
         </div>
       </nav>
@@ -178,147 +184,37 @@ export function Nav({ current }: { current: Page }) {
   );
 }
 
-const DOCK_BASE = 36;
-const DOCK_MAX = 54;
-const DOCK_RANGE = 120;
-
-function DockItem({ item, i, mouseX, tip }: { item: (typeof links)[number]; i: number; mouseX: MotionValue<number>; tip: DockTip }) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const distance = useTransform(mouseX, (x) => {
-    const r = ref.current?.getBoundingClientRect();
-    return r ? x - (r.left + r.width / 2) : Number.POSITIVE_INFINITY;
-  });
-  const size = useSpring(useTransform(distance, [-DOCK_RANGE, 0, DOCK_RANGE], [DOCK_BASE, DOCK_MAX, DOCK_BASE]), {
-    mass: 0.12,
-    stiffness: 190,
-    damping: 13,
-  });
-  const glyph = useTransform(size, [DOCK_BASE, DOCK_MAX], [1, 1.3]);
-  // Magnifying any item moves the others, so the label re-centres on its item as sizes settle.
-  useMotionValueEvent(size, 'change', tip.follow);
-
+/** The contact links as plain text, for the hero, the campfire and every inner page's footer. */
+export function LinkLine({ only, className = '' }: { only?: readonly string[]; className?: string }) {
   return (
-    <m.a
-      ref={ref}
-      href={item.href}
-      {...ext(item.href)}
-      aria-label={item.label}
-      data-dock-item=""
-      style={{ width: size, height: size }}
-      whileTap={{ scale: 0.9 }}
-      // Mouse only: a tap would show the label and leave it up after the link opens a new tab.
-      onPointerEnter={(e) => {
-        if (e.pointerType !== 'mouse') return;
-        tip.show(i);
-        sound.note(i);
-      }}
-      onFocus={(e) => e.currentTarget.matches(':focus-visible') && tip.show(i)}
-      onBlur={() => tip.show(null)}
-      onClick={() => haptic()}
-      className="relative grid shrink-0 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-    >
-      <m.span style={{ scale: glyph }} className="block h-[17px] w-[17px]">
-        {item.icon}
-      </m.span>
-    </m.a>
+    <ul className={`flex flex-wrap gap-x-5 gap-y-1 text-[15px] ${className}`}>
+      {links
+        .filter((l) => !only || only.includes(l.label))
+        .map((l, i) => (
+          <li key={l.label}>
+            <a href={l.href} {...ext(l.href)} onMouseEnter={() => sound.note(i)} onClick={() => haptic()} className="link-line">
+              {l.label === 'Google Scholar' ? 'Scholar' : l.label}
+            </a>
+          </li>
+        ))}
+    </ul>
   );
 }
 
-type DockTip = { show: (i: number | null) => void; follow: () => void };
-
-/**
- * One label for the whole dock (after Bencho's dock tip): it slides to the item under the
- * pointer or focus and resizes to fit the new word, instead of a label per item blinking
- * on and off. Positioned by hand so a sweep across the dock never re-renders React.
- */
-function useDockTip(): [React.RefObject<HTMLSpanElement | null>, DockTip] {
-  const el = useRef<HTMLSpanElement>(null);
-  const at = useRef<number | null>(null);
-  const frame = useRef(0);
-  // Label widths by item, measured once: the words never change.
-  const widths = useRef<number[]>([]);
-  const place = useCallback((i: number) => {
-    const tip = el.current;
-    const nav = tip?.parentElement;
-    const item = nav?.querySelectorAll<HTMLElement>('[data-dock-item]')[i];
-    if (!tip || !nav || !item) return;
-    const word = tip.firstElementChild as HTMLElement;
-    if (word.textContent !== links[i].label) word.textContent = links[i].label;
-    widths.current[i] ??= Math.ceil(word.scrollWidth) + 16;
-    const w = widths.current[i];
-    const r = item.getBoundingClientRect();
-    const x = r.left + r.width / 2 - nav.getBoundingClientRect().left - nav.clientLeft - w / 2;
-    // The first placing jumps into position; only later moves slide.
-    const fresh = tip.dataset.on !== 'true';
-    if (fresh) tip.style.transition = 'none';
-    tip.style.width = `${w}px`;
-    tip.style.transform = `translateX(${x}px)`;
-    if (fresh) {
-      void tip.offsetWidth;
-      tip.style.transition = '';
-    }
-    tip.dataset.on = 'true';
-  }, []);
-  const tip = useRef<DockTip>({
-    show: (i) => {
-      at.current = i;
-      if (i === null) {
-        if (el.current) el.current.dataset.on = 'false';
-      } else place(i);
-    },
-    // Every item's spring calls this; one measurement per frame is enough.
-    follow: () => {
-      if (frame.current || at.current === null) return;
-      frame.current = requestAnimationFrame(() => {
-        frame.current = 0;
-        if (at.current !== null) place(at.current);
-      });
-    },
-  });
-  return [el, tip.current];
-}
-
-/** Floating bottom dock; icons magnify under the cursor on desktop, static on touch. */
-export function Dock() {
-  const mouseX = useMotionValue(Number.POSITIVE_INFINITY);
-  const reduce = useReducedMotion();
+export function Footer({ children }: { children?: ReactNode }) {
   const plain = usePlain();
-  const [tipEl, tip] = useDockTip();
   return (
-    <nav
-      aria-label="Elsewhere"
-      onMouseMove={(e) => !reduce && !plain && matchMedia('(hover: hover) and (pointer: fine)').matches && mouseX.set(e.clientX)}
-      onMouseLeave={() => {
-        mouseX.set(Number.POSITIVE_INFINITY);
-        tip.show(null);
-      }}
-      className="fixed bottom-4 left-1/2 z-40 flex h-[50px] -translate-x-1/2 items-end gap-1 rounded-2xl border border-border bg-card px-1.5 pb-[6px] shadow-[0_10px_30px_rgb(0_0_0/0.35)] print:hidden"
-    >
-      {links.map((item, i) => (
-        <span key={item.label} className="contents">
-          {item.sep && <span aria-hidden="true" className="mx-0.5 mb-1.5 h-6 w-px self-end bg-border" />}
-          <DockItem item={item} i={i} mouseX={mouseX} tip={tip} />
+    <footer className="site-footer" data-hollow="">
+      {children}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <span>
+          © {new Date().getFullYear()} {profile.name}. {profile.location}.
         </span>
-      ))}
-      <span ref={tipEl} aria-hidden="true" className="dock-tip">
-        <span />
-      </span>
-      <DockCat />
-    </nav>
-  );
-}
-
-export function Footer() {
-  const plain = usePlain();
-  return (
-    <footer className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-border px-4 pb-24 pt-5 font-mono text-[11px] text-muted-foreground">
-      <span>
-        © {new Date().getFullYear()} {profile.name}. Dhaka, Bangladesh.
-      </span>
-      {/* The plain version (lib/plain.ts): same page, no motion, sound or playful extras. */}
-      <button type="button" onClick={togglePlain} aria-pressed={plain} className="underline decoration-foreground/25 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground">
-        {plain ? 'Full version' : 'Plain version'}
-      </button>
+        {/* The plain version (lib/plain.ts): same page, no scenery, motion or sound. */}
+        <button type="button" onClick={togglePlain} aria-pressed={plain} className="link-line">
+          {plain ? 'Full version' : 'Plain version'}
+        </button>
+      </div>
     </footer>
   );
 }

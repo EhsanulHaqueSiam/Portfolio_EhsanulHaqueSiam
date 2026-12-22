@@ -8,12 +8,10 @@ import { featuredProjects } from '../../data/content';
 import type { OpenSourceRepo } from '../../data/opensource';
 import { GlideList } from '../../lib/useGlide';
 import { Nav } from './chrome';
-import { Journey } from './Journey';
+import { Descent } from './Descent';
 import { OpenSource } from './OpenSource';
 import { shortRange } from './Rows';
 import { formatBibtex } from '../../data/papers';
-import type { Project } from '../../data/types';
-import { ribbon, Shipped } from './Shipped';
 import { Stack } from './StackActivity';
 
 const wrap = (ui: ReactNode) => render(<LazyMotion features={domAnimation}>{ui}</LazyMotion>);
@@ -23,41 +21,40 @@ const repos: OpenSourceRepo[] = [
   { name: 'Better Auth', repo: 'better-auth/better-auth', logo: 'betterAuth', stars: 1, cv: 'two', prs: [{ number: 2, title: 'feat: two', state: 'merged', note: 'co-author' }] },
 ];
 
-describe('projects', () => {
-  test('cards show first; the view control switches to the list and back', async () => {
+const home = () => wrap(<Descent openSource={repos} />);
+
+describe('home', () => {
+  test('six projects show large and the rest wait behind one button', async () => {
     const user = userEvent.setup();
-    wrap(<Shipped />);
-    const view = screen.getByRole('radiogroup', { name: 'Project view' });
-    expect(within(view).getByRole('radio', { name: 'Cards' })).toBeChecked();
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4);
-
-    await user.click(within(view).getByRole('radio', { name: 'List' }));
-    expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
-    expect(screen.getByRole('link', { name: /12,000\+ scholarships indexed daily/ })).toHaveAttribute('href', '/projects/scholarhub/'); // has a case study, so it opens that
-
-    await user.keyboard('{ArrowLeft}');
-    expect(within(view).getByRole('radio', { name: 'Cards' })).toBeChecked();
-  });
-
-  test('show all expands the cards to every featured project', async () => {
-    const user = userEvent.setup();
-    wrap(<Shipped />);
-    const more = screen.getByRole('button', { name: `Show all ${featuredProjects.length}` });
+    home();
+    expect(screen.getByRole('link', { name: /ScholarHub/ })).toHaveAttribute('href', '/projects/scholarhub/'); // has a case study, so it opens that
+    const more = screen.getByRole('button', { name: `All ${featuredProjects.length} projects` });
     expect(more).toHaveAttribute('aria-expanded', 'false');
-    await user.click(more);
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(featuredProjects.length);
-    expect(screen.getByRole('button', { name: 'Show fewer' })).toHaveAttribute('aria-expanded', 'true');
-  });
-});
+    expect(screen.queryByRole('link', { name: /TTT Autos/ })).toBeNull();
 
-describe('journey', () => {
-  test('eras link roles to their work pages and fill repo cards from GitHub data', () => {
-    wrap(<Journey repos={repos} />);
-    expect(screen.getByRole('link', { name: 'Ledgercross' })).toHaveAttribute('href', '/work/ledgercross/');
-    expect(screen.getByRole('link', { name: /T3 Code.*1 merged pull request$/ })).toHaveAttribute('href', '/#open-source');
-    expect(screen.getByRole('link', { name: /Better Auth.*co-author/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /ScholarHub/ })).toHaveAttribute('href', '/projects/scholarhub/');
-    expect(screen.getByText('CS Fest 1st runner-up').closest('a')).toBeNull(); // no reference, so no link
+    await user.click(more);
+    expect(screen.getByRole('button', { name: 'Show fewer' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: /TTT Autos/ })).toBeInTheDocument();
+    const list = document.getElementById('more-projects');
+    expect(list?.children).toHaveLength(featuredProjects.length - 6);
+  });
+
+  test('roles, papers and years link to their pages', () => {
+    home();
+    expect(screen.getByRole('link', { name: 'Everything at Ledgercross' })).toHaveAttribute('href', '/work/ledgercross/');
+    expect(screen.getByRole('link', { name: /Deepchain Labs/ })).toHaveAttribute('href', '/work/deepchain-labs/');
+    expect(screen.getByRole('link', { name: /^Decoding Research Trends/ })).toHaveAttribute('href', '/publications/decoding-research-trends/');
+    const years = within(screen.getByRole('navigation', { name: 'Years' }));
+    for (const link of years.getAllByRole('link')) expect(document.querySelector(link.getAttribute('href') ?? ''), `${link.textContent} goes nowhere`).not.toBeNull();
+  });
+
+  test('the cat tells one fact per click and stops on Escape', async () => {
+    const user = userEvent.setup();
+    home();
+    await user.click(screen.getByRole('button', { name: 'Ask the cat for a fact about Siam' }));
+    expect(screen.getByRole('status')).toHaveTextContent(/^meow\..*1 of/);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
 
@@ -125,14 +122,6 @@ describe('glide highlight', () => {
 });
 
 describe('helpers', () => {
-  test('ribbons show reach numbers only', () => {
-    const p = (metrics: string[]) => ({ metrics }) as Project;
-    expect(ribbon(p(['12,000+ scholarships indexed daily']))).toBe('12,000+ scholarships');
-    expect(ribbon(p(['45+ active users']))).toBe('45+ active users');
-    expect(ribbon(p(['12+ filter facets with pagination']))).toBeNull();
-    expect(ribbon(p(['React 19 + Rust/Axum']))).toBeNull();
-  });
-
   test('BibTeX from doi.org gets one field per line and every ampersand escaped', () => {
     const raw = ' @inproceedings{X_2026, title={A &amp;amp; B}, booktitle={C &amp; D}, year={2026} }';
     expect(formatBibtex(raw)).toBe('@inproceedings{X_2026,\n  title={A \\& B},\n  booktitle={C \\& D},\n  year={2026}\n}');
@@ -149,7 +138,6 @@ test('an agent can find and use every ui-sdk control on the page', async () => {
   const agent = createAgent();
   wrap(
     <>
-      <Shipped />
       <OpenSource repos={repos} />
       <Stack />
     </>,
@@ -157,7 +145,7 @@ test('an agent can find and use every ui-sdk control on the page', async () => {
   const entries = agent.snapshot().filter((e) => !e.offPage && e.component !== 'more');
   for (const e of entries) expect(e.label, `${e.component} ${e.ref} has no name`).toBeTruthy();
   const labels = entries.map((e) => e.label);
-  for (const label of ['Project view', 'Filter skills', 'T3 Code: 1 star, 1 pull request, 1 merged', 'Better Auth: 1 star, 1 pull request, 1 merged']) {
+  for (const label of ['Filter skills', 'T3 Code: 1 star, 1 pull request, 1 merged', 'Better Auth: 1 star, 1 pull request, 1 merged']) {
     expect(labels, `${label} is missing`).toContain(label);
   }
 
@@ -165,12 +153,10 @@ test('an agent can find and use every ui-sdk control on the page', async () => {
   await act(async () => {
     result = await agent.act({
       steps: [
-        { ref: 'Project view', action: 'setValue', args: ['list'] },
         { ref: 'Filter skills', action: 'setValue', args: ['Tools'] },
       ],
     });
   });
   expect(result?.ok, result?.error?.message).toBe(true);
-  expect(screen.getByRole('radio', { name: 'List' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'Tools' })).toBeChecked();
 });

@@ -26,7 +26,7 @@ const Pill = ({ href, children }: { href: string; children: string }) => (
     href={href}
     {...ext(href)}
     onMouseEnter={sound.tick}
-    className="press group inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] transition-colors hover:border-foreground/30"
+    className="press group inline-flex items-center gap-1 border border-border px-3.5 py-2 text-[15px] transition-colors hover:border-foreground/30"
   >
     {children}
     <ArrowUpRightIcon className="icon-arrow h-3 w-3" />
@@ -37,8 +37,8 @@ export function PublicationsList() {
   return (
     <div className="px-4 pb-6 pt-6">
       <Crumbs trail={[['Siam', '/'], ['Publications']]} />
-      <h1 className="mt-4 font-serif text-[40px] leading-none tracking-[-0.01em]">Publications</h1>
-      <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-muted-foreground">
+      <h1 className="mt-4 font-serif">Publications</h1>
+      <p className="mt-3 max-w-[60ch] text-[18px] leading-[1.5]">
         NLP and applied machine learning: medical language models, topic modeling of research trends, and statistics on climate losses in Bangladesh.
       </p>
 
@@ -49,8 +49,8 @@ export function PublicationsList() {
             [published, 'published'],
           ].map(([n, label]) => (
             <div key={label} className="flex flex-col-reverse">
-              <dt className="mt-1 text-[12px] text-muted-foreground">{label}</dt>
-              <dd className="font-serif text-[34px] leading-none tabular-nums">
+              <dt className="mt-1 text-[15px] text-muted-foreground">{label}</dt>
+              <dd className="font-serif text-[46px] leading-none tabular-nums">
                 {n}
               </dd>
             </div>
@@ -65,8 +65,8 @@ export function PublicationsList() {
 
       {groups.map((g) => (
         <section key={g.k} aria-labelledby={`g-${slugify(g.k)}`} className="mt-10">
-          <div className="mb-2 flex items-baseline justify-between border-b border-border pb-2 text-[13px]">
-            <h2 id={`g-${slugify(g.k)}`} className="font-medium text-muted-foreground">
+          <div className="mb-2 flex items-baseline justify-between border-b border-border pb-3 text-[15px]">
+            <h2 id={`g-${slugify(g.k)}`} className="font-serif text-[30px] leading-none">
               {g.k}
             </h2>
             <span className="font-mono text-muted-foreground">{g.items.length}</span>
@@ -81,14 +81,14 @@ export function PublicationsList() {
                     onMouseEnter={sound.tick}
                     onClick={() => haptic()}
                     aria-labelledby={`t-${paperSlug(p)}`}
-                    className="group -mx-2 block rounded-lg px-2 py-4 active:bg-secondary/60"
+                    className="group -mx-2 block px-2 py-4 active:bg-secondary/60"
                   >
-                    <span id={`t-${paperSlug(p)}`} className="text-[15px] font-medium leading-snug">
+                    <span id={`t-${paperSlug(p)}`} className="font-serif text-[25px] leading-[1.1]">
                       {p.title}
                       <ChevronIcon className="icon-nudge ml-1 inline h-3.5 w-3.5 -rotate-90 align-[-2px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                     </span>
-                    <span className="mt-1 block text-[12.5px] text-muted-foreground">{[p.conference, when, status].filter(Boolean).join(' · ')}</span>
-                    <span className="mt-2 block text-[13.5px] leading-relaxed text-foreground/75">{p.desc}</span>
+                    <span className="mt-1.5 block text-[15px] text-sea">{[p.conference, when, status].filter(Boolean).join(' · ')}</span>
+                    <span className="mt-2 block text-[16px] leading-[1.55]">{p.desc}</span>
                   </a>
                 </li>
               );

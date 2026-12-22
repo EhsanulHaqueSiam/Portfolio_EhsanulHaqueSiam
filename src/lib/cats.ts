@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { sound } from './sound';
 
-/** The hidden cats a visitor can find, one per place. The dock cat is always in view, so it doesn't count. */
-export const CATS = ['banner', 'band', 'paper', 'notfound', 'menu'] as const;
+/** The hidden cats a visitor can find, one per place. Siam's own cat follows you down the home page, so it doesn't count. */
+export const CATS = ['falls', 'reef', 'deep', 'paper', 'notfound', 'menu'] as const;
 export type CatId = (typeof CATS)[number];
 
 const KEY = 'cats-found';

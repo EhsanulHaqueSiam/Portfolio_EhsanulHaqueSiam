@@ -9,27 +9,14 @@ import { useEffect, useRef, useState } from 'react';
  * The server HTML carries the real value; only numbers still below the fold reset to 0
  * on hydration so they have something to roll from.
  */
-export function RollNumber({ value, format, fromZero = false, className = '' }: { value: number; format?: Intl.NumberFormatOptions; fromZero?: boolean; className?: string }) {
+export function RollNumber({ value, format, className = '' }: { value: number; format?: Intl.NumberFormatOptions; className?: string }) {
   const [shown, setShown] = useState(value);
   const ref = useRef<HTMLSpanElement>(null);
 
-  // fromZero: a number already on screen at load still rolls up once (the About stats on a
-  // tall screen). Snap to 0 with transitions off, then roll to the value a moment later.
   useEffect(() => {
     const el = ref.current;
-    if (!fromZero || !el || el.getBoundingClientRect().top >= innerHeight) return;
-    el.dataset.instant = '';
-    setShown(0);
-    const id = setTimeout(() => {
-      delete el.dataset.instant;
-      setShown(value);
-    }, 260);
-    return () => clearTimeout(id);
-  }, [fromZero, value]);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || el.getBoundingClientRect().top < innerHeight) return;
+    // The plain version and reduced motion keep the real number from the start.
+    if (!el || el.getBoundingClientRect().top < innerHeight || document.documentElement.hasAttribute('data-plain') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setShown(0);
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
