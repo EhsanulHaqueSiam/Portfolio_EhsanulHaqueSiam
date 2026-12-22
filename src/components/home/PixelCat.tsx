@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { catFacts } from '../../data/catFacts';
 import { CATS, type CatId, findCat, useCatFind } from '../../lib/cats';
 import { haptic } from '../../lib/haptics';
 import { sound } from '../../lib/sound';
 
 /**
- * Pixel cats (after Dhruv's pixel mascot). One sits on the dock and tells true facts about Siam
- * when clicked; five more hide around the site (banner, a hatched band, a paper's BibTeX, the 404,
- * a hidden ⌘K command) and count toward a little hunt (lib/cats.ts). They only move when touched:
- * frames swap in CSS (.cat in index.css). The plain version hides them all.
+ * Pixel cats (after Dhruv's pixel mascot). One rides down the home page with you and tells true
+ * facts about Siam when clicked; the rest hide (in the dark of the world, on a paper's card, on
+ * the 404, behind a secret ⌘K command) and count toward a little hunt (lib/cats.ts). The plain
+ * version hides them all.
  */
 
 type Pose = 'sit' | 'peek' | 'sleep';
@@ -98,6 +97,24 @@ export function CatSprite({ pose, className = '' }: { pose: Pose; className?: st
   );
 }
 
+/** The click target over a cat drawn in the world; it only shows inside the pointer's light. */
+export function WorldCat({ id, ref }: { id: CatId; ref?: RefObject<HTMLButtonElement | null> }) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      data-playful=""
+      data-cat={id}
+      aria-label="Pet the cat"
+      onClick={() => {
+        findCat(id);
+        haptic('success');
+      }}
+      className="absolute left-0 top-0 z-[3] h-14 w-[72px] cursor-pointer"
+    />
+  );
+}
+
 /** A hidden cat: a small button that meows and counts toward the hunt when clicked. */
 export function HiddenCat({ id, pose, className = '' }: { id: CatId; pose: Pose; className?: string }) {
   return (
@@ -118,35 +135,18 @@ export function HiddenCat({ id, pose, className = '' }: { id: CatId; pose: Pose;
 }
 
 /**
- * The cat that peeks over one hatched band on the home page, a different band each visit.
- * Chosen after hydration (so the server HTML stays the same) and drawn into that band by a portal.
+ * The button on Siam's cat in the world (drawn by world/render.ts, positioned by world/mount.ts):
+ * a click makes it say the next fact in a speech bubble, on whichever side has room.
  */
-export function PeekingCat() {
-  const [band, setBand] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    // Skip the first band (right under the hero) so it is a little hidden.
-    const bands = [...document.querySelectorAll<HTMLElement>('main .hatch')].slice(1);
-    if (bands.length) setBand(bands[Math.floor(Math.random() * bands.length)]);
-  }, []);
-  if (!band) return null;
-  return createPortal(
-    <span className="peek-slot" data-playful="">
-      <HiddenCat id="band" pose="peek" className="peek-cat h-[18px] w-[34px]" />
-    </span>,
-    band,
-  );
-}
-
-/** The dock cat: hover makes it blink, a click makes it say the next fact in a speech bubble. */
-export function DockCat() {
+export function CompanionCat({ ref }: { ref: RefObject<HTMLSpanElement | null> }) {
   const [say, setSay] = useState<number | null>(null);
   const next = useRef(0);
-  const ref = useRef<HTMLButtonElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (say === null) return;
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setSay(null);
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !button.current?.contains(e.target as Node)) setSay(null);
     };
     addEventListener('pointerdown', close);
     addEventListener('keydown', close);
@@ -157,17 +157,17 @@ export function DockCat() {
   }, [say]);
 
   return (
-    <span data-playful="" className="absolute -top-[21px] right-3">
+    <span ref={ref} data-playful="" className="fixed left-0 top-0 z-[3]">
       {say !== null && (
-        <span role="status" className="cat-bubble absolute bottom-[calc(100%+10px)] right-[-6px] w-[230px] rounded-xl bg-foreground px-3 py-2 text-left text-[12.5px] leading-snug text-background shadow-[0_8px_20px_rgb(0_0_0/0.35)]">
+        <span role="status" className="cat-bubble absolute bottom-full right-0 mb-2 w-[230px] bg-foreground px-3.5 py-2.5 text-left text-[14px] leading-snug text-background">
           meow. {catFacts[say]}
-          <span className="mt-1 block font-mono text-[10px] text-background/60">
-            {say + 1} of {catFacts.length} · click for another
+          <span className="mt-1.5 block font-mono text-[11px] text-background/70">
+            {say + 1} of {catFacts.length}
           </span>
         </span>
       )}
       <button
-        ref={ref}
+        ref={button}
         type="button"
         aria-label="Ask the cat for a fact about Siam"
         onPointerEnter={(e) => e.pointerType === 'mouse' && sound.note(8)}
@@ -177,10 +177,8 @@ export function DockCat() {
           sound.meow();
           haptic();
         }}
-        className="press cat-host block h-[22px] w-[27px]"
-      >
-        <CatSprite pose="sit" className="block h-full w-full" />
-      </button>
+        className="block h-[72px] w-[84px] cursor-pointer"
+      />
     </span>
   );
 }

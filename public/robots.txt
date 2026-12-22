@@ -1,5 +1,5 @@
 # robots.txt for ehsiam.me
-# Generated 2026-12-15 from assets/data. Do not edit by hand.
+# Generated 2026-12-22 from assets/data. Do not edit by hand.
 
 User-agent: *
 Allow: /

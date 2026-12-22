@@ -32,6 +32,8 @@ export default {
         'signal-problem': 'hsl(var(--signal-problem) / <alpha-value>)',
         'signal-info': 'hsl(var(--signal-info) / <alpha-value>)',
         'signal-star': 'hsl(var(--signal-star) / <alpha-value>)',
+        merged: 'hsl(var(--merged) / <alpha-value>)',
+        sea: 'hsl(var(--sea) / <alpha-value>)',
         // The one earned emphasis accent (proof-metric numerals only).
         // Theme-flipping plate behind the ASCII field/torus.
 

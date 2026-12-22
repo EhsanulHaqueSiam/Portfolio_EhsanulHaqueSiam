@@ -14,6 +14,8 @@ Element.prototype.getAnimations = () => [];
 Element.prototype.scrollIntoView = () => {};
 Element.prototype.checkVisibility = () => true;
 Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
+// jsdom has no canvas; the world and the picture reveal both do without one.
+HTMLCanvasElement.prototype.getContext = () => null;
 document.elementFromPoint = () => null;
 document.elementsFromPoint = () => [];
 globalThis.ResizeObserver ??= class {

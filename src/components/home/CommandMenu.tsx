@@ -18,10 +18,11 @@ const go = (href: string) => () => {
 
 const SECTIONS: Array<[string, string]> = [
   ['Home', '/'],
-  ['AI in Production', '/#ai-work'],
   ['Projects', '/#projects'],
   ['Open Source', '/#open-source'],
-  ['Experience', '/#experience'],
+  ['Ledgercross', '/#experience'],
+  ['Tech stack', '/#stack'],
+  ['GitHub activity', '/#github'],
   ['Research', '/publications/'],
   ['Contact', '/#contact'],
 ];
@@ -183,9 +184,9 @@ export function CommandMenu() {
         aria-label="Search and commands"
         aria-keyshortcuts="Meta+K Control+K"
         title="Search and commands (⌘K)"
-        className="press group grid h-8 w-8 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:text-foreground"
+        className="press group grid h-9 w-9 place-items-center text-foreground/85 transition-colors hover:text-foreground"
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="icon-pop h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="icon-pop h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="11" cy="11" r="6.5" />
           <path d="m20 20-4-4" />
         </svg>
@@ -196,7 +197,7 @@ export function CommandMenu() {
         aria-label="Search and commands"
         onClose={() => sound.open(false)}
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="cmdk m-0 mx-auto mt-[12vh] w-[min(560px,calc(100vw-32px))] max-w-none overflow-hidden rounded-xl border border-border bg-card p-0 text-foreground shadow-[0_24px_60px_rgb(0_0_0/0.5)]"
+        className="cmdk m-0 mx-auto mt-[12vh] w-[min(560px,calc(100vw-32px))] max-w-none overflow-hidden border border-border bg-card p-0 text-foreground shadow-[0_24px_60px_rgb(0_0_0/0.5)]"
       >
         <div className="flex items-center gap-2.5 border-b border-border px-3.5">
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -229,7 +230,7 @@ export function CommandMenu() {
                 run(shown[at]);
               }
             }}
-            className="h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+            className="h-12 min-w-0 flex-1 bg-transparent text-[16px] !shadow-none outline-none placeholder:text-muted-foreground"
           />
           <kbd className="rounded border border-border px-1.5 font-mono text-[11px] text-muted-foreground">esc</kbd>
         </div>
@@ -244,7 +245,7 @@ export function CommandMenu() {
             return (
               <div key={`${c.group}-${c.label}`}>
                 {head && (
-                  <p aria-hidden="true" className="px-2.5 pb-1 pt-2.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">
+                  <p aria-hidden="true" className="px-2.5 pb-1 pt-3 text-[13px] text-sea">
                     {c.group}
                   </p>
                 )}
@@ -261,7 +262,7 @@ export function CommandMenu() {
                     sound.tick();
                   }}
                   onClick={() => run(c)}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-[14px] text-foreground/80 aria-selected:bg-secondary aria-selected:text-foreground"
+                  className="flex cursor-pointer items-center gap-3 px-2.5 py-2 text-[15px] text-foreground/85 aria-selected:bg-secondary aria-selected:text-foreground"
                 >
                   <span className="min-w-0 flex-1 truncate">{c.label}</span>
                   {(done?.label === c.label ? done.word : c.hint) && (
