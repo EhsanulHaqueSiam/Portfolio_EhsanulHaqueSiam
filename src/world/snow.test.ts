@@ -187,6 +187,19 @@ test('asked from the menu, a snowman builds himself, again and again', () => {
   }
 });
 
+test('a finger rolls snow along a steep slope, and a swipe up or down still scrolls', () => {
+  const g = play({ W: 135, H: 292 });
+  const surface = Array.from({ length: 110 }, (_, x) => g.scene.cliff[x] - g.depth(x));
+  const rise = (x: number) => (surface[x + 4] - surface[x - 4]) / 8;
+  const steep = Array.from({ length: 80 }, (_, i) => i + 12).reduce((a, b) => (Math.abs(rise(b)) > Math.abs(rise(a)) ? b : a));
+  expect(Math.abs(rise(steep))).toBeGreaterThan(1.2);
+  for (const way of [-3, 3]) expect(g.snow.rolls(steep, way, way * rise(steep))).toBe(true);
+  for (let x = 12; x < 92; x++) {
+    expect(g.snow.rolls(x, 5, 1)).toBe(true);
+    for (const dy of [-5, 5]) expect(g.snow.rolls(x, 0, dy), `column ${x}`).toBe(Math.abs(rise(x)) > 2.75);
+  }
+});
+
 test('left alone the snow stays calm, and a blizzard has a ceiling and an end', () => {
   const g = play();
   const deepest = () => Math.max(...g.snow.view.land.snow.slice(0, 200));

@@ -263,8 +263,8 @@ export function mountWorld(canvas: HTMLCanvasElement, o: Options) {
     if (snow?.holding()) e.preventDefault();
   };
 
-  // Touch. Something loose under the finger is picked up at once. On bare snow a sideways start
-  // rolls a ball and anything else scrolls, so the page never gets stuck.
+  // Touch. Something loose under the finger is picked up at once. On bare snow a start that
+  // follows the snow rolls a ball and anything else scrolls, so the page never gets stuck.
   let tap: { x: number; y: number } | null = null;
   let finger: { x: number; y: number; at: 'ask' | 'play' } | null = null;
   const touchStart = (e: TouchEvent) => {
@@ -280,8 +280,7 @@ export function mountWorld(canvas: HTMLCanvasElement, o: Options) {
     if (!finger) return;
     const p = locate(e.touches[0]);
     if (finger.at === 'ask') {
-      // Along the slope counts as sideways: on a phone the cliff is steep.
-      if (Math.abs(p.x - finger.x) <= Math.abs(p.y - finger.y) * 0.6) {
+      if (!snow?.rolls(finger.x, p.x - finger.x, p.y - finger.y)) {
         finger = null;
         return;
       }
