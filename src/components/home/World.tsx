@@ -1,12 +1,22 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import type { CatId } from '../../lib/cats';
 import { usePlain } from '../../lib/plain';
+import { haptic } from '../../lib/haptics';
 import { sound } from '../../lib/sound';
+import { keepSnow, loadSnow, takeSnowOrder } from '../../lib/winter';
+import { snowmanLines } from '../../data/snowman';
+import { letterTops } from '../../world/letters';
 import { mountWorld } from '../../world/mount';
+import type { SnowSound } from '../../world/snow';
 import type { Scene } from '../../world/scene';
 import { type Depth, stripLayout, stripRow } from '../../world/strip';
 import { CompanionCat, WorldCat } from './PixelCat';
 
+const playSnow = (what: SnowSound, notes?: number) => {
+  sound.snow(what, notes);
+  if (what === 'chime') haptic('success');
+  else if (what === 'pat' || what === 'crack' || what === 'burst') haptic();
+};
 const splash = () => sound.note(Math.floor(Math.random() * 6));
 
 /** Rows where a cat may hide: dark corners the text leaves alone, checked against the page's hollows. */
@@ -33,6 +43,7 @@ function clear(s: Scene, at: { x: number; y: number }) {
 export function HomeWorld({ page }: { page: RefObject<HTMLElement | null> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const cat = useRef<HTMLSpanElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
   const plain = usePlain();
 
   useEffect(() => {
@@ -66,6 +77,16 @@ export function HomeWorld({ page }: { page: RefObject<HTMLElement | null> }) {
       scroll: () => scrollY,
       hiding: (s) => HIDERS.map((id) => ({ ...clear(s, HIDING[id](s)), button: root.querySelector<HTMLElement>(`[data-cat="${id}"]`) })),
       companion: cat.current,
+      snow: {
+        ledges: ({ P, W }) => [...root.querySelectorAll<HTMLElement>('#top h1 > span')].map((line) => letterTops(line, root, P, W)),
+        play: playSnow,
+        lines: snowmanLines,
+        touch: root.querySelector<HTMLElement>('#top'),
+        bubble: bubble.current,
+        load: loadSnow,
+        keep: keepSnow,
+        order: takeSnowOrder,
+      },
       watch: root,
       onSplash: splash,
     });
@@ -75,6 +96,7 @@ export function HomeWorld({ page }: { page: RefObject<HTMLElement | null> }) {
     <>
       <div aria-hidden="true" data-playful="" className="world world-fixed">
         <canvas ref={canvas} />
+        <div ref={bubble} className="snow-says" />
       </div>
       {!plain && <CompanionCat ref={cat} />}
       {HIDERS.map((id: CatId) => (

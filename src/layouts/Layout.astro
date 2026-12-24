@@ -44,6 +44,12 @@ const lastModified = new Date().toISOString().slice(0, 10);
           var root = doc.documentElement;
           root.classList.remove('no-js');
           root.classList.add('js');
+          // Winter (lib/winter.ts): December to February, unless the visitor chose otherwise.
+          var winter = null;
+          try {
+            winter = localStorage.getItem('winter');
+          } catch (e) {}
+          if (winter ? winter === 'on' : [11, 0, 1].indexOf(new Date().getMonth()) >= 0) root.setAttribute('data-winter', '');
           try {
             // The plain version (lib/plain.ts): set before paint so no motion or extras flash in.
             if (localStorage.getItem('plain') === 'on') root.setAttribute('data-plain', '');

@@ -69,15 +69,59 @@ const DAY: Table = {
   haze: ['#ffffff', '#6aa6bf', '#80b6cb', '#97c5d6', '#aed3e0', '#c2dfe9', '#d4e9f0', '#e4f2f6', '#f1f9fb', '#ffffff'],
 };
 
+/** Winter: the same shapes in colder colors. Only the ramps that change. */
+const WINTER: Record<Theme, Partial<Table>> = {
+  night: {
+    moss: ['#000000', '#0b1f2e', '#17364a', '#2b5871', '#4b7f9a', '#6fa3bd', '#93c1d8', '#b9dcec', '#d9eff8', '#f4ffff'],
+    pine: ['#000000', '#030b13', '#071824', '#0b2735', '#103846', '#174a58', '#255f6e', '#3f7f90', '#6ea9bb', '#b9dcec'],
+    haze: ['#000000', '#030913', '#061423', '#0b2036', '#122e47', '#1b3f5c', '#2a5674', '#44758f', '#6b9db5', '#a8cfe0'],
+  },
+  day: {
+    moss: ['#ffffff', '#6e9abd', '#86aecb', '#9dc0d8', '#b5d1e4', '#cbe0ee', '#dcebf5', '#eaf4fa', '#f6fbfe', '#ffffff'],
+    pine: ['#ffffff', '#1c4450', '#285664', '#386a78', '#52838f', '#799fab', '#a3bfc9', '#c6d9e0', '#e1edf1', '#f8fcfd'],
+    sky: ['#ffffff', '#6fa3cf', '#83b2d8', '#9ac2e0', '#b2d1e8', '#c8deef', '#dbe9f4', '#eaf2f8', '#f5f9fc', '#ffffff'],
+    rock: ['#ffffff', '#465564', '#586776', '#6c7b8a', '#828f9d', '#98a4b0', '#afbac4', '#c7d0d8', '#dee5ea', '#f5f8fa'],
+  },
+};
+
+/**
+ * Snow, and what a snowman wears, sit at levels 10 to 14, above the ten of a ramp. Scenery never
+ * uses those, so light, glow and hollows can tell snow apart and leave its shading alone.
+ */
+export const SNOW = {
+  deep: px(M.ice, 10),
+  shade: px(M.ice, 11),
+  body: px(M.ice, 12),
+  lit: px(M.ice, 13),
+  glint: px(M.ice, 14),
+  scarf: px(M.fish, 10),
+  scarfDark: px(M.fish, 11),
+  scarfLit: px(M.fish, 12),
+  carrot: px(M.fire, 10),
+  carrotDark: px(M.fire, 11),
+  coal: px(M.ink, 10),
+  twig: px(M.ink, 11),
+} as const;
+
+const SNOW_COLORS: Record<Theme, Record<keyof typeof SNOW, string>> = {
+  night: { deep: '#4f86a6', shade: '#86b8d3', body: '#c4e3f1', lit: '#eefbff', glint: '#ffffff', scarf: '#d8433a', scarfDark: '#99262b', scarfLit: '#f27a62', carrot: '#ff9233', carrotDark: '#c75d17', coal: '#0a121b', twig: '#7a553c' },
+  day: { deep: '#8fb3d3', shade: '#bcd4e8', body: '#e4eff8', lit: '#ffffff', glint: '#ffffff', scarf: '#d13a32', scarfDark: '#9c2328', scarfLit: '#ee6a55', carrot: '#f5842a', carrotDark: '#c25a12', coal: '#141c28', twig: '#6d4a33' },
+};
+
+const abgr = (hex: string) => {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+};
+
 /** The 256-entry RGBA table (little-endian ABGR) for one theme. */
-export function colorTable(theme: Theme) {
-  const table = theme === 'night' ? NIGHT : DAY;
+export function colorTable(theme: Theme, winter = false) {
+  const table: Table = { ...(theme === 'night' ? NIGHT : DAY), ...(winter && WINTER[theme]) };
   const out = new Uint32Array(256);
   for (const name of Object.keys(M) as Array<keyof typeof M>) {
     table[name].forEach((hex, level) => {
-      const n = Number.parseInt(hex.slice(1), 16);
-      out[px(M[name], level)] = (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
+      out[px(M[name], level)] = abgr(hex);
     });
   }
+  if (winter) for (const name of Object.keys(SNOW) as Array<keyof typeof SNOW>) out[SNOW[name]] = abgr(SNOW_COLORS[theme][name]);
   return out;
 }
