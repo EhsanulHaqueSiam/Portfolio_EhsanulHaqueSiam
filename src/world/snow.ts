@@ -959,6 +959,13 @@ export function createSnow(scene: Scene, { ledges = [], saved = null, play = () 
     },
     /** Whether a finger here is on something that can be picked up, rather than on bare snow. */
     loose: (sx: number, sy: number) => onHat(sx, sy + camWas) || hitBall(sx, sy + camWas, 5) !== null,
+    /** Whether a finger starting on snow at `sx` and moving by `dx`, `dy` rolls it: sideways, or along a slope too steep for that. */
+    rolls: (sx: number, dx: number, dy: number) => {
+      if (Math.abs(dx) > Math.abs(dy)) return true;
+      const rise = (top(land, sx + 4) - top(land, sx - 4)) / 8;
+      // Within 20 degrees of the slope.
+      return Math.abs(dx + dy * rise) > 0.94 * Math.hypot(dx, dy) * Math.hypot(1, rise);
+    },
     holding: () => held !== null,
     /** Whether something is moving that deserves every frame. */
     busy: () => held !== null || bits.length > 0 || splats.length > 0 || drops.length > 0 || men.some((m) => Math.abs(m.leanV) > 0.05 || m.joy > 0) || balls.some((b) => b.state === 'air' || b.state === 'roll' || b.squash > 0.03) || hat.air || storm > 0.3,

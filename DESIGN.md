@@ -81,7 +81,7 @@ back. The cat, the moon, the falls (five cracks), the pool and the campfire all 
 A snowman is still there on the next visit.
 
 - Snow uses levels 10 to 14 (`SNOW` in `ramps.ts`), which no scenery may use.
-- A touch rolls snow only when it starts sideways on snow, or picks up something loose. Every other
+- A touch rolls snow only when it starts along the snow, or picks up something loose. Every other
   touch scrolls.
 - What the snowman says is true (`data/snowman.ts`), and his bubble never covers the hero text.
 - ⌘K builds one for anyone who can't drag.
