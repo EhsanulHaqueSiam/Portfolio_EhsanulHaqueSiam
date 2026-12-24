@@ -1,6 +1,8 @@
 import { BAYER, clamp, noise, noise1, seeded, smooth } from './noise';
-import { colorTable, M, type Material, px, type Theme } from './ramps';
+import { colorTable, M, type Material, px, SNOW, type Theme } from './ramps';
 import { CHUNK_ROWS, moonPhase, type Scene } from './scene';
+import type { Snow } from './snow';
+import { drawBack, drawFront } from './snowart';
 import { CAT, CAT_ASLEEP, CAT_BLINK, CAT_FLICK, CRAB, JELLY, type Sprite, TURTLE } from './sprites';
 
 export type Light = { x: number; y: number; on: boolean };
@@ -18,9 +20,9 @@ const PAINT = {
  * arithmetic on byte buffers, about 2ms a frame on a laptop, so it can idle at 15fps.
  */
 export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { now?: number; time?: number } = {}) {
-  const { W, H, pool, bed, floor, lip, fall, fire, orb, cliff, cave, depth, narrow } = scene;
+  const { W, H, pool, bed, floor, lip, fall, fire, orb, cliff, cave, depth, narrow, winter } = scene;
   const fb = new Uint8Array(W * H);
-  const tables = { night: colorTable('night'), day: colorTable('day') };
+  const tables = { night: colorTable('night', winter), day: colorTable('day', winter) };
   const r = seeded(7);
   const flies = Array.from({ length: narrow ? 12 : 26 }, () => ({ x: r() * W, y: H * 0.5 + r() * (pool - H * 0.5), p: r() * 6.28, s: 0.5 + r() }));
   const fish = Array.from({ length: narrow ? 16 : 38 }, (_, i) => ({ x: r() * W, y: pool + 26 + r() * depth * 0.5, v: (i % 3 ? 1 : -1) * (0.25 + r() * 0.35), p: r() * 6.28, dy: 0 }));
@@ -34,6 +36,10 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
   let turtle = W * 0.7;
   let t = time;
   let cam = 0;
+  /** The snow a visitor plays with, when the page has it. */
+  let drift: Snow | null = null;
+  /** The row the falls are frozen down to. Without playable snow they stay frozen all winter. */
+  let ice = -1;
 
   // Tonight's moon: phase from the date, seas from noise.
   const moon = new Uint8Array((2 * orb.r + 1) ** 2);
@@ -170,13 +176,30 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
       for (let x = 0; x < W; x++) {
         const bay = BAYER[((y & 3) << 2) | (x & 3)];
         let v = c.solid[row + x];
+        if (winter && v && q <= 0) {
+          // Snow on every upward edge: pine tiers and ledges.
+          const m = v >> 4;
+          const over = y % CHUNK_ROWS ? c.solid[row + x - W] : scene.solidAt(x, y - 1);
+          if (m === M.pine && !over && noise(x * 7, y * 3) > (day ? 0.34 : 0.5)) v = day ? (noise(x * 5, y) > 0.55 ? SNOW.lit : SNOW.body) : noise(x * 5, y) > 0.6 ? SNOW.shade : SNOW.deep;
+          else if (m === M.pine && day && over >> 4 === M.pine && !(y > 1 && scene.solidAt(x, y - 2)) && bay > 0.45) v = SNOW.shade;
+          else if (m === M.moss && (v & 15) === 7 && y > cliff[x] + 8) v = SNOW.lit;
+        }
 
         if (q <= 0) {
           if (falling) {
             const dx = Math.abs(x - fall.x);
             const side = Math.abs(x - (fall.x + fall.w * 1.75) - Math.sin(y * 0.03) * 2);
             const thin = side < fall.w * 0.13 + k * 2 && y > cliff[clamp(x, 0, W - 1)] + 12;
-            if (dx < half || thin) {
+            if (y < ice && (dx < half + 1 || thin)) {
+              // A frozen curtain: fused columns, bright on their right edge, dark seams between.
+              const col = noise1(x * 0.33 + Math.sin(y * 0.045) * 0.5 + 9);
+              const next = noise1((x + 1) * 0.33 + Math.sin(y * 0.045) * 0.5 + 9);
+              let level = 3.2 + col * 5.4 + (next < col ? 1.7 : -0.9) + (noise(x * 3, y >> 2) - 0.5) * 2;
+              if (Math.abs(col * 7 - Math.round(col * 7)) < 0.09) level -= 2.4;
+              if (y - lip < 9 + col * 9) level += 2.6;
+              if (noise(x * 9, y * 5) > 0.74 && Math.sin(t * 1.3 + x * 2.1 + y) > 0.9) level = 9;
+              v = px(M.ice, clamp(Math.floor(level + bay * 0.8), 1, 9));
+            } else if (dx < half || thin) {
               const s = noise(x * 5, (y - t * 74) * 0.32) * 0.62 + noise(x * 11 + 40, (y - t * 118) * 0.55) * 0.38;
               let level = 2.6 + s * 8.4 - (thin ? 0.6 : 0);
               const edge = half - dx;
@@ -217,7 +240,7 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
             }
             if (sy > hills[x]) v = px(day ? M.pine : M.haze, clamp(Math.floor((day ? 5.2 : 2.6) + ((sy - hills[x]) / H) * (day ? 7 : 2) + bay * 0.8), 1, 9));
           }
-          if (q > -34) {
+          if (q > -34 && ice < pool) {
             const m = (1 + q / 34) * (1.25 - Math.abs(x - fall.x) / (fall.w * 1.8)) + (noise(x + t * 9, y + t * 14) - 0.5) * 1.1;
             if (m > bay * 1.05) v = px(M.ice, clamp(Math.floor(4 + m * 4.5), 3, 9));
           }
@@ -226,7 +249,7 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
           const shaft = noise1((x - q * 0.42 + 300) * 0.075 + t * 0.05);
           if (shaft > 0.52) level += (shaft - 0.52) * (day ? 7 : 11) * Math.max(0, 1 - d * (day ? 2 : 3.4));
           const plume = Math.abs(x - fall.x) / (fall.w * (1.25 - Math.min(0.75, q / 160)));
-          if (plume < 1 && q < 120) level += (1 - plume) * (1 - q / 120) * (noise(x * 4, (q - t * 26) * 0.9) > 0.5 ? 6 : 2.5);
+          if (plume < 1 && q < 120 && ice < pool) level += (1 - plume) * (1 - q / 120) * (noise(x * 4, (q - t * 26) * 0.9) > 0.5 ? 6 : 2.5);
           if (y > scene.spires[1][x]) level = day ? level - 1.5 : 1.5 + (y - scene.spires[1][x] < 3 ? 1.3 : 0);
           else if (y > scene.spires[0][x]) level = day ? level - 0.8 : 0.75 + (y - scene.spires[0][x] < 3 ? 1.1 : 0);
           v = px(M.water, clamp(Math.floor(level + bay * 0.9), day ? 2 : 0, 9));
@@ -244,7 +267,9 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
         }
         if (q >= 0 && q < 9 && !(c.solid[row + x] && q > 2)) {
           const s = Math.sin(x * 0.11 * (1 + q * 0.12) + t * 2.2 + q * 2) + Math.sin(x * 0.043 - t * 1.3 + q);
-          if (q === 0) v = px(M.ice, 9);
+          const sheet = winter && noise1(x * 0.06 + 3) > 0.24 && !drift?.holes.some((h) => Math.abs(h.x - x) < h.w);
+          if (sheet && q < 5) v = q < 1 ? SNOW.lit : q < 2 ? SNOW.body : px(M.ice, clamp(8 - q - (noise(x * 3, q * 40) > 0.6 ? 2 : 0), 2, 9));
+          else if (q === 0) v = px(M.ice, 9);
           else if (s > 0.75) v = px(M.ice, clamp(8 - (q >> 1), 4, 9));
         }
 
@@ -254,8 +279,9 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
         if (out) {
           const by = Math.floor((out / 255) * 9.4 + bay * 0.8);
           // Level 0 is page color in every material: black at night, white by day.
-          const level = day ? (by >= 9 ? 0 : Math.min(9, (v & 15) + by)) : Math.max(0, (v & 15) - by);
-          v = level ? (v & 0xf0) | level : 0;
+          const was = Math.min(9, v & 15);
+          const level = day ? (by >= 9 ? 0 : Math.min(9, was + by)) : Math.max(0, was - by);
+          if (by) v = level ? (v & 0xf0) | level : 0;
         }
         fb[sy * W + x] = v;
       }
@@ -310,11 +336,11 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
         const h = H * tall;
         for (let i = 0; i < h; i++) {
           const half = h * 0.27 * (i / h) * (0.5 + 0.6 * ((i % 9) / 9)) + (i % 9 === 8 ? 2 : 0);
-          for (let k = -half; k <= half; k++) put(x + k, bottom - h + i, px(M.pine, dark + (day && k > half * 0.25 && i % 9 < 4 ? 1 : 0)));
+          for (let k = -half; k <= half; k++) put(x + k, bottom - h + i, winter && i % 9 < 2 && Math.abs(k) > half * 0.5 && noise((x + k) * 9, i * 5) > 0.42 ? (day ? SNOW.body : SNOW.deep) : px(M.pine, dark + (day && k > half * 0.25 && i % 9 < 4 ? 1 : 0)));
         }
       }
     }
-    for (const f of flies) {
+    if (!winter) for (const f of flies) {
       const y = f.y - cam + Math.cos(t * 0.7 * f.s + f.p) * 4;
       if (y < -4 || y > H + 4) continue;
       const x = f.x + Math.sin(t * 0.5 * f.s + f.p) * 7;
@@ -339,7 +365,7 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
       put(x, y + 1, px(M.water, 8));
       put(x + 1, y + 1, px(M.water, 9));
     }
-    if (day && pool - cam > -10 && pool - cam < H + 60) {
+    if (!winter && day && pool - cam > -10 && pool - cam < H + 60) {
       // A rainbow where the falls meet the pool
       const bands = [px(M.fish, 5), px(M.fire, 6), px(M.fire, 8), px(M.pipe, 6), px(M.water, 5), px(M.sky, 1)];
       const R = narrow ? 30 : 54;
@@ -473,7 +499,7 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
     const pose: CatPose = cam + H * 0.5 < lip + H * 0.12 ? 'sit' : cam + H * 0.62 < pool + 6 ? 'barrel' : floor - cam > H * 0.86 ? 'bubble' : 'sleep';
     const ledge = clamp(fall.x - fall.w - 16, 0, W - 18);
     const to = {
-      sit: [ledge, cliff[ledge + 8] - 11 - cam],
+      sit: [ledge, cliff[ledge + 8] - 11 - cam - (drift?.lift(ledge + 8) ?? 0)],
       barrel: [fall.x - 8, H * 0.52 + Math.sin(t * 5) * 1.5],
       bubble: [W * (narrow ? 0.8 : 0.9) - 8 + Math.sin(t * 0.7) * 4, H * (narrow ? 0.62 : 0.5) + Math.sin(t * 0.9) * 5],
       sleep: [fire.x - (narrow ? 38 : 48), floor - cam + 1],
@@ -524,6 +550,7 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
           const k = 1 - Math.hypot(x - lx, y - ly) / R;
           if (k <= 0 || hidden(x, y)) continue;
           const v = fb[y * W + x];
+          if ((v & 15) > 9) continue;
           const by = Math.floor(k * (day ? 1.1 : 2.6) + BAYER[(((y + cam) & 3) << 2) | (x & 3)] * 0.8);
           if (v & 15 || k > 0.35) fb[y * W + x] = (v & 0xf0) | Math.min(9, (v & 15) + by);
         }
@@ -543,8 +570,10 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
 
   function draw(
     out: Uint32Array,
-    f: { cam: number; theme: Theme; light: Light; appear?: number; still?: boolean; cats?: ReadonlyArray<{ x: number; y: number }>; companion?: boolean },
+    f: { cam: number; theme: Theme; light: Light; appear?: number; still?: boolean; cats?: ReadonlyArray<{ x: number; y: number }>; companion?: boolean; snow?: Snow },
   ) {
+    drift = f.snow ?? null;
+    ice = winter ? (drift?.frozenTo() ?? Number.POSITIVE_INFINITY) : -1;
     const day = f.theme === 'day';
     cam = f.cam;
     backdrop(day, f.appear ?? 1);
@@ -553,6 +582,7 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
       sea(day);
       camp(day);
       for (const s of sparks) put(s.x, s.y - cam, s.wet ? PAINT[f.theme].bubble : px(M.ice, day ? 9 : 8));
+      if (drift) drawBack(put, drift.view, cam);
       lantern(day, f.light, f.cats ?? []);
       if (f.companion !== false) {
         // Wide screens keep a lane free for the cat; elsewhere it swims behind text, but not behind captions.
@@ -560,6 +590,7 @@ export function createRenderer(scene: Scene, { now = Date.now(), time = 0 }: { n
         companion(day, f.still ?? false);
         shy = 90;
       }
+      if (drift) drawFront(put, drift.view, cam);
     }
     const table = tables[f.theme];
     for (let i = 0; i < fb.length; i++) out[i] = table[fb[i]];

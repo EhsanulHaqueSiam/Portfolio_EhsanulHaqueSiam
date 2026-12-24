@@ -70,6 +70,7 @@ src/
 ├── components/Resume.tsx     # CV overlay: #resume, and #resume-print for hq's PDF printer
 ├── components/ui/            # Icons, ThemeToggle (still used)
 ├── lib/sound.ts              # synthesized Web Audio UI sounds, toggle persisted in localStorage `sound`
+├── lib/winter.ts             # winter on/off (Dec to Feb, or the visitor's choice) and the saved snowman
 ├── lib/haptics.ts            # haptic(): web-haptics presets (rigid, selection, success), touch only
 └── data/                     # content.ts (typed JSON hub), opensource.ts, types.ts
 scripts/generate-seo.mjs      # prebuild: regenerates public/{robots.txt,sitemap.xml,llms.txt,llms-full.txt}
@@ -98,7 +99,7 @@ scripts/generate-seo.mjs      # prebuild: regenerates public/{robots.txt,sitemap
 - Fonts: Geist (sans), Geist Mono, Instrument Serif (`font-serif`, display titles).
 - The home page is a descent through one pixel world (`src/world`, rules in DESIGN.md). Text blocks need
   `data-hollow` so the world clears behind them; `data-world` marks the water line, seabed, pipe and fire.
-  `bun scripts/world-shot.ts out.png night|day W H rows` renders frames without a browser.
+  `bun scripts/world-shot.ts out.png night|day W H rows [winter]` renders frames without a browser.
 - Open source section: `assets/data/opensource.json` is hand-kept (PR numbers, titles, fallback
   stars); `loadOpenSource()` refreshes stars and merged/open state from the GitHub API at build
   (set `GITHUB_TOKEN` to lift the 60 req/h limit) and drops closed-unmerged PRs.

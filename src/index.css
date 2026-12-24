@@ -760,6 +760,38 @@ html[data-plain] .page {
   height: 100lvh;
   z-index: 0;
 }
+/* What a snowman says (world/mount.ts puts it beside him). */
+.snow-says {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: 230px;
+  padding: 10px 14px;
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+  font-size: 14px;
+  line-height: 1.375;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.snow-says[data-on] {
+  opacity: 1;
+}
+/* The pointer over snow, and with some in hand. Links let a carried ball pass. */
+html[data-snow='grab'] {
+  cursor: grab;
+}
+html[data-snow='crack'] {
+  cursor: pointer;
+}
+html[data-snow='grabbing'],
+html[data-snow='grabbing'] * {
+  cursor: grabbing !important;
+}
+html[data-snow='grabbing'] :is(a, button) {
+  pointer-events: none;
+}
 .world-strip {
   height: clamp(240px, 38vh, 380px);
 }

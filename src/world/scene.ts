@@ -28,6 +28,8 @@ export type Layout = {
   hollows: readonly Hollow[];
   /** Bottom of the hero text, when there is one: the left cliff and its pines stay below it. */
   heroEnd?: number;
+  /** Winter: icicles under the ledges, and render.ts puts snow on everything. */
+  winter?: boolean;
 };
 
 const CHUNK = 64;
@@ -68,7 +70,7 @@ function cloud(seed: number, w: number): Pick<Cloud, 'w' | 'h' | 'px'> {
  * page costs a phone nothing up front.
  */
 export function createScene(layout: Layout) {
-  const { W, H, length, pool, bed, floor, pipe, hollows, heroEnd = 0 } = layout;
+  const { W, H, length, pool, bed, floor, pipe, hollows, heroEnd = 0, winter = false } = layout;
   const narrow = W < 200;
   // The first screen's composition, stretched when the hero text needs more room than a short screen has.
   const S = Math.max(H, Math.round((heroEnd + 30) / 0.72));
@@ -265,6 +267,10 @@ export function createScene(layout: Layout) {
         for (let k = 1; k <= thick; k++) set(x, Math.round(l.y) + k, px(M.rock, k === 1 ? 6 : 4));
         set(x, Math.round(l.y) + thick + 1, px(M.rock, 1));
         set(x, Math.round(l.y) + thick + 2, px(M.rock, 2));
+        if (winter && noise(i * 31 + 7, l.y) > 0.5) {
+          const long = 2 + noise(i * 17, l.y + 9) * 13 * Math.sin(Math.PI * t);
+          for (let k = 0; k < long; k++) set(x, Math.round(l.y) + thick + 1 + k, px(M.ice, k > long - 2 ? 9 : k < 2 ? 4 : 6));
+        }
       }
     }
     for (const v of vines) {
@@ -375,6 +381,7 @@ export function createScene(layout: Layout) {
 
   return {
     ...layout,
+    winter,
     narrow,
     lip,
     fall,

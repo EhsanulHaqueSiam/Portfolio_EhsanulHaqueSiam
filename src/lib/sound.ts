@@ -5,6 +5,7 @@
 // or key press, so hovers stay silent until the first one; the client router (Layout.astro) keeps this module, and its running audio, alive
 // across internal links, so that happens once per visit, not once per page.
 import { useSyncExternalStore } from 'react';
+import type { SnowSound } from '../world/snow';
 
 const KEY = 'sound';
 // C major pentatonic: any run of notes from it sounds fine.
@@ -79,7 +80,61 @@ function tone(freq: number, dur: number, gain: number, glide = 0.8) {
   osc.stop(t + dur + 0.01);
 }
 
+let noise: AudioBuffer | null = null;
+/** A short burst of filtered noise that slides from `from` to `to` Hz: snow under a hand. */
+function grain(from: number, to: number, dur: number, gain: number, q: number, type: BiquadFilterType = 'bandpass') {
+  const a = live();
+  if (!a) return;
+  if (!noise) {
+    noise = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const t = a.currentTime;
+  const src = a.createBufferSource();
+  const filter = a.createBiquadFilter();
+  const amp = a.createGain();
+  src.buffer = noise;
+  filter.type = type;
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(from, t);
+  filter.frequency.exponentialRampToValueAtTime(to, t + dur);
+  amp.gain.setValueAtTime(gain, t);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(filter).connect(amp).connect(a.destination);
+  src.start(t, Math.random(), dur);
+}
+
+/** Playing with the snow (world/snow.ts). */
+const snowSounds: Record<SnowSound, (notes: number) => void> = {
+  crunch: () => {
+    const f = 900 + Math.random() * 1500;
+    grain(f, f, 0.055, 0.12, 2.6);
+  },
+  pat: () => {
+    grain(420, 200, 0.09, 0.22, 0.9);
+    tone(150, 0.09, 0.1, 0.6);
+  },
+  splat: () => {
+    grain(1500, 300, 0.16, 0.24, 0.7);
+    tone(190, 0.1, 0.1, 0.4);
+  },
+  crack: () => {
+    grain(4200, 4200, 0.05, 0.28, 5);
+    tone(2300, 0.07, 0.03, 0.65);
+  },
+  burst: () => grain(1800, 160, 0.6, 0.24, 0.5),
+  hiss: () => grain(5200, 1800, 0.9, 0.1, 0.5, 'highpass'),
+  plop: () => tone(420, 0.2, 0.1, 0.3),
+  whoosh: () => grain(500, 2200, 0.26, 0.08, 0.8),
+  meow: () => sound.meow(),
+  chime: (notes) => {
+    for (let i = 0; i < notes; i++) setTimeout(() => tone(SCALE[i * 2], 0.34, 0.04, 0.995), i * 85);
+  },
+};
+
 export const sound = {
+  snow: (what: SnowSound, notes = 1) => snowSounds[what](notes),
   /** The hover tick. Rate-limited so sweeping down a list doesn't buzz. */
   tick: () => {
     const now = performance.now();

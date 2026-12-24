@@ -5,6 +5,7 @@ import { findCat } from '../../lib/cats';
 import { haptic } from '../../lib/haptics';
 import { togglePlain, usePlain } from '../../lib/plain';
 import { sound, toggleSound, useSoundOn } from '../../lib/sound';
+import { orderSnow, type SnowOrder, toggleWinter, useWinter } from '../../lib/winter';
 import { isDark, subscribeTheme, toggleTheme } from '../ui/ThemeToggle';
 
 type Group = 'Go to' | 'Projects' | 'Papers' | 'Work' | 'Actions';
@@ -13,6 +14,14 @@ type Command = { group: Group; label: string; hint?: string; secret?: boolean; r
 
 const go = (href: string) => () => {
   navigate(href);
+  return undefined;
+};
+
+/** The snow is on the home page's first screen, so go there and then ask. */
+const snow = (what: SnowOrder) => () => {
+  if (location.pathname === '/') scrollTo({ top: 0 });
+  else navigate('/');
+  orderSnow(what);
   return undefined;
 };
 
@@ -27,7 +36,7 @@ const SECTIONS: Array<[string, string]> = [
   ['Contact', '/#contact'],
 ];
 
-function commands(soundOn: boolean, dark: boolean, plain: boolean): Command[] {
+function commands({ soundOn, dark, plain, winter }: { soundOn: boolean; dark: boolean; plain: boolean; winter: boolean }): Command[] {
   return [
     ...SECTIONS.map(([label, href]): Command => ({ group: 'Go to', label, run: go(href) })),
     ...caseStudies.map((p): Command => ({ group: 'Projects', label: p.name, hint: 'case study', run: go(`/projects/${projectSlug(p)}/`) })),
@@ -68,6 +77,26 @@ function commands(soundOn: boolean, dark: boolean, plain: boolean): Command[] {
         return undefined;
       },
     },
+    // The plain version has no world, and with reduced motion the snow lies still.
+    ...(plain
+      ? []
+      : [
+          ...(winter && !matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? [
+                { group: 'Actions', label: 'Build a snowman', hint: 'or roll one yourself', run: snow('build') } as const,
+                { group: 'Actions', label: 'Start a blizzard', run: snow('storm') } as const,
+              ]
+            : []),
+          {
+            group: 'Actions',
+            label: winter ? 'Turn winter off' : 'Turn winter on',
+            hint: 'snow in the scenery',
+            run: () => {
+              toggleWinter();
+              return undefined;
+            },
+          } as const,
+        ]),
     // Only shows when the query mentions it: one of the hidden cats (lib/cats.ts).
     {
       group: 'Actions',
@@ -124,10 +153,11 @@ export function CommandMenu() {
   const soundOn = useSoundOn();
   const dark = useSyncExternalStore(subscribeTheme, isDark, () => true);
   const plain = usePlain();
+  const winter = useWinter();
   const id = useId();
 
   // A secret command the query names goes first, so Enter runs it.
-  const shown = commands(soundOn, dark, plain)
+  const shown = commands({ soundOn, dark, plain, winter })
     .filter((c) => matches(c, query.trim()))
     .sort((x, y) => Number(Boolean(y.secret)) - Number(Boolean(x.secret)));
   const at = Math.min(active, Math.max(shown.length - 1, 0));

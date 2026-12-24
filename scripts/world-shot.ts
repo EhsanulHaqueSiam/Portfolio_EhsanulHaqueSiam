@@ -1,24 +1,30 @@
 /**
  * Renders the world to a contact sheet without a browser, for checking the art:
- *   bun scripts/world-shot.ts out.png night 360 225 0,300,700
- * Arguments: file, theme, screen width and height in world pixels, camera rows ("0.5" = halfway).
+ *   bun scripts/world-shot.ts out.png night 360 225 0,300,700 winter
+ * Arguments: file, theme, screen width and height in world pixels, camera rows ("0.5" = halfway),
+ * and "winter" for the snow, with a snowman.
  */
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { createRenderer } from '../src/world/render';
 import type { Theme } from '../src/world/ramps';
 import { createScene } from '../src/world/scene';
+import { createSnow } from '../src/world/snow';
 
-const [file = 'world.png', theme = 'night', w = '360', h = '225', at = '0'] = process.argv.slice(2);
+const [file = 'world.png', theme = 'night', w = '360', h = '225', at = '0', season] = process.argv.slice(2);
 const W = Number(w);
 const H = Number(h);
 const pool = Math.round(H * 4);
 const bed = Math.round(pool + H * 8);
 const floor = Math.round(bed + H * 3.4);
 const length = Math.round(floor + H * 0.3);
-const scene = createScene({ W, H, length, pool, bed, floor, pipe: Math.round(bed - H * 0.9), hollows: [] });
+const scene = createScene({ W, H, length, pool, bed, floor, pipe: Math.round(bed - H * 0.9), hollows: [], winter: season === 'winter' });
 const world = createRenderer(scene, { now: Date.UTC(2026, 11, 24) });
 for (let i = 0; i < 60; i++) world.step(1 / 15, { x: 0, y: 0, on: false });
+
+const snow = scene.winter ? createSnow(scene) : undefined;
+snow?.build();
+for (let i = 0; i < 600; i++) snow?.step(1 / 60, 0, world.cat);
 
 const cams = at.split(',').map((v) => Math.round(v.includes('.') ? Number(v) * (length - H) : Number(v)));
 const cols = Math.min(cams.length, W > 200 ? 3 : 6);
@@ -32,7 +38,7 @@ cams.forEach((cam, i) => {
   // Drawn twice: once to place the cat and build the rows, once to time.
   for (let k = 0; k < 2; k++) {
     const t0 = performance.now();
-    world.draw(one, { cam, theme: theme as Theme, light: { x: W * 0.4, y: H * 0.5, on: false }, still: k === 0 });
+    world.draw(one, { cam, theme: theme as Theme, light: { x: W * 0.4, y: H * 0.5, on: false }, still: k === 0, snow });
     if (k) ms = Math.max(ms, performance.now() - t0);
   }
   for (let y = 0; y < H; y++) sheet.set(one.subarray(y * W, (y + 1) * W), ((i / cols | 0) * (H + 2) + y) * SW + (i % cols) * (W + 2));

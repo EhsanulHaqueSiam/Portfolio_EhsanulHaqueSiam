@@ -17,17 +17,22 @@ const layout: Layout = {
   hollows: [{ x0: 20, y0: 200, x1: 80, y1: 260 }],
 };
 const off = { x: 0, y: 0, on: false };
-const frame = (theme: 'night' | 'day', cam: number, light = off) => {
-  const world = createRenderer(createScene(layout), { now: Date.UTC(2026, 11, 24) });
+const frame = (theme: 'night' | 'day', cam: number, winter: boolean) => {
+  const world = createRenderer(createScene({ ...layout, winter }), { now: Date.UTC(2026, 11, 24) });
   const out = new Uint32Array(W * H);
-  world.draw(out, { cam, theme, light, still: true });
+  world.draw(out, { cam, theme, light: off, still: true });
   return { world, out };
 };
 
-describe.each(['night', 'day'] as const)('%s', (theme) => {
+describe.each([
+  ['night', false],
+  ['day', false],
+  ['night', true],
+  ['day', true],
+] as const)('%s, winter %s', (theme, winter) => {
   test('every pixel, everywhere, is a color from the palette', () => {
-    const table = new Set(colorTable(theme));
-    const world = createRenderer(createScene(layout));
+    const table = new Set(colorTable(theme, winter));
+    const world = createRenderer(createScene({ ...layout, winter }));
     const out = new Uint32Array(W * H);
     for (let cam = 0; cam <= layout.length - H; cam += 40) {
       world.step(1 / 15, { x: 60, y: 60, on: true });
@@ -37,16 +42,18 @@ describe.each(['night', 'day'] as const)('%s', (theme) => {
   });
 
   test('the world is page color behind text', () => {
-    const page = colorTable(theme)[px(M.rock, 0)];
-    const { out } = frame(theme, 180);
+    const page = colorTable(theme, winter)[px(M.rock, 0)];
+    const { out } = frame(theme, 180, winter);
     for (let y = 200; y < 260; y++) for (let x = 20; x < 80; x++) expect(out[(y - 180) * W + x]).toBe(page);
   });
 });
 
 test('page color is true black at night and white by day in every material', () => {
   for (const m of Object.values(M)) {
-    expect(colorTable('night')[px(m, 0)]).toBe(0xff000000);
-    expect(colorTable('day')[px(m, 0)]).toBe(0xffffffff);
+    for (const winter of [false, true]) {
+      expect(colorTable('night', winter)[px(m, 0)]).toBe(0xff000000);
+      expect(colorTable('day', winter)[px(m, 0)]).toBe(0xffffffff);
+    }
   }
 });
 

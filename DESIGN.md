@@ -56,14 +56,35 @@ pipe, 2022 on the seabed by a drowned AIUB globe building. Siam's cat makes the 
 - `render.ts`: one frame: backdrop, sky, sea, camp, lantern, cat. Pure arithmetic on byte buffers.
 - `mount.ts`: ties a canvas to the page. Idles at 15fps, redraws at once on scroll, stops when
   hidden, off screen or in a background tab.
+- `snow.ts`, `snowart.ts`, `letters.ts`: the winter snow: how it moves, how it is drawn, and the
+  letter tops it settles on.
 - `strip.ts`: inner pages open on a band of the same world at their subject's year (`depthOf`).
 - `bun scripts/world-shot.ts out.png day 360 225 0,700,0.999` renders frames to a PNG with no
-  browser. Use it to check art changes in both themes and at phone width (130 281).
+  browser. Use it to check art changes in both themes and at phone width (130 281). A last argument
+  of `winter` puts it under snow.
 
 The page tells the world where things are: `data-world="pool|bed|pipe|fire"`, `data-hollow` (full)
 and `data-hollow="quiet"` (captions on open water: dims the scenery and keeps creatures off).
 
 **True things in the scenery:** the moon shows tonight's real phase. The dome is AIUB's.
+
+### Winter
+
+From December to February (`lib/winter.ts`, `data-winter` on `<html>`), and whenever a visitor turns
+it on in ⌘K, the same shapes get colder ramps, snow on every upward edge, icicles, frozen falls and
+an ice sheet on the pool. Fireflies, butterflies and the rainbow wait for spring.
+
+On the home page the snow is a toy. Drag it to roll a ball, which takes the snow it crosses and
+leaves a bare track. Two balls stacked make a snowman whose face follows the pointer, a third gives
+him a scarf, a fourth brings him down in a heap. The red hat on the left makes him talk and throw
+back. The cat, the moon, the falls (five cracks), the pool and the campfire all react to snowballs.
+A snowman is still there on the next visit.
+
+- Snow uses levels 10 to 14 (`SNOW` in `ramps.ts`), which no scenery may use.
+- A touch rolls snow only when it starts sideways on snow, or picks up something loose. Every other
+  touch scrolls.
+- What the snowman says is true (`data/snowman.ts`), and his bubble never covers the hero text.
+- ⌘K builds one for anyone who can't drag.
 
 ## 3. Color
 
@@ -95,7 +116,7 @@ years, counts and repo slugs. No uppercase labels and no small line above a titl
 
 - The world is the motion. Interface motion stays under 250ms, transform and opacity only.
 - Clicking empty scenery splashes above water and bubbles below it.
-- `prefers-reduced-motion`: the world is a still that redraws on scroll. No JavaScript: a still
+- `prefers-reduced-motion`: the world is a still that redraws on scroll, and the snow lies still. No JavaScript: a still
   image of the first screen (`public/images/descent-*.webp`).
 
 ## 7. Do and don't
