@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { profile, skills } from '../../data/content';
+import { profile, quote, skills } from '../../data/content';
 import { haptic } from '../../lib/haptics';
 import { sound } from '../../lib/sound';
 import { HeaderLink, Section } from './chrome';
@@ -217,6 +217,9 @@ export function Activity() {
           </>
         )}
       </div>
+      <p className="mt-9 max-w-[30em] font-serif text-[clamp(25px,2.2vw,36px)] italic leading-[1.15]">
+        “{quote.text}” <span className="whitespace-nowrap not-italic">{quote.by}</span>
+      </p>
     </Section>
   );
 }

@@ -90,7 +90,7 @@ scripts/generate-seo.mjs      # prebuild: regenerates public/{robots.txt,sitemap
   version). Its components are unstyled; their CSS is in `index.css` under `[data-slot=...]`,
   and `@layer ui-sdk;` is declared at the top of that file.
 - `assets/data/site.json` is hand-kept presentation data: project icons, employer logos and
-  links, the large home projects (`shots`) and the current job's three numbers
+  links, the quote under the commit grid, the large home projects (`shots`) and the current job's three numbers
   (`feats`, each checked against hq's highlights at build). Facts stay in the hq-generated JSON.
 - **Astro 7** static output with `@astrojs/react`. **Framer Motion 11** via `LazyMotion` + `m`
   (strict mode: import `m`, never `motion`).
