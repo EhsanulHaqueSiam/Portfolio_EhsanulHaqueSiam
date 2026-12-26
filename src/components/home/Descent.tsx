@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { companyLogo, education, experience, feats, featuredPublications, findRole, paperSlug, profile, profileImage, projectHref, projectIcon, projects, projectSlug, quote, restProjects, shots, workSlug } from '../../data/content';
+import { companyLogo, education, experience, feats, featuredPublications, findRole, paperSlug, profile, profileImage, projectHref, projectIcon, projects, projectSlug, restProjects, shots, workSlug } from '../../data/content';
 import type { OpenSourceRepo } from '../../data/opensource';
 import type { Experience, Project } from '../../data/types';
 import { haptic } from '../../lib/haptics';
@@ -356,9 +356,6 @@ function Camp() {
         </a>
         <LinkLine className="mt-6" only={['GitHub', 'X', 'LinkedIn', 'Google Scholar', 'ORCID', 'ResearchGate', 'CV']} />
         <Signature className="mt-9 block w-[140px]" />
-        <p className="mt-8 font-serif text-[22px] italic leading-[1.25]">
-          “{quote.text}” <span className="whitespace-nowrap not-italic">{quote.by}</span>
-        </p>
       </div>
       <Badge />
       <div data-world="fire" className="camp-fire" />

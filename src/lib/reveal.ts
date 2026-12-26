@@ -5,7 +5,6 @@ import { type RefObject, useEffect } from 'react';
  * (motion-primitives' InView, done with one observer and a CSS transition, see index.css).
  * Blocks are hidden only after hydration and only if they start off screen, so the server
  * HTML, no-JS visitors and anything already in view are never hidden.
- * The quote's words stagger in off the same signal.
  */
 export function useReveal(root: RefObject<HTMLElement | null>) {
   useEffect(() => {

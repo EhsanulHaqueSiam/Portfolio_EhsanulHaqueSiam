@@ -7,7 +7,7 @@ import educationData from '../../assets/data/education.json';
 import achievementsData from '../../assets/data/achievements.json';
 import publicationsData from '../../assets/data/publications.json';
 import profileData from '../../assets/data/profile.json';
-// Hand-kept presentation data (icons, employer links, the quote); facts stay in the hq-generated files.
+// Hand-kept presentation data (icons, employer links); facts stay in the hq-generated files.
 import siteData from '../../assets/data/site.json';
 
 // Single source of truth: profile lives in assets/data/profile.json so the
@@ -62,7 +62,6 @@ export const projectHref = (p: Project) => (p.caseStudy ? `/projects/${projectSl
 type Site = {
   projectIcons: Record<string, string>;
   companies: Record<string, { logo?: string; link?: { label: string; href: string } }>;
-  quote: { text: string; by: string };
   /** Headline numbers from one role. Each `n` must appear in that role's highlights, so a changed fact fails the build. */
   feats: { company: string; items: Array<{ n: string; name: string; line: string }> };
   /** Projects shown large on the home page, in order, each with one line. */
@@ -75,7 +74,6 @@ type Site = {
   stickers: Array<{ label: string; mark: 't3' | 'betterAuth' | 'neovim' | 'linux'; href?: string }>;
 };
 const site = siteData as Site;
-export const quote = site.quote;
 /** Tiles beside the name: projects Siam contributes to (linked) and tools from skills.json. */
 export const stickers = site.stickers;
 
