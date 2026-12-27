@@ -11,6 +11,7 @@ globalThis.__UI_SDK_STRICT__ = true;
 HTMLElement.prototype.showPopover = () => {};
 HTMLElement.prototype.hidePopover = () => {};
 Element.prototype.getAnimations = () => [];
+Element.prototype.animate ??= () => ({}) as Animation;
 Element.prototype.scrollIntoView = () => {};
 Element.prototype.checkVisibility = () => true;
 Element.prototype.getClientRects = () => [] as unknown as DOMRectList;

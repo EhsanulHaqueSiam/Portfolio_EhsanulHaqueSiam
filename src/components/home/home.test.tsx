@@ -162,7 +162,7 @@ test('an agent can find and use every ui-sdk control on the page', async () => {
 });
 
 describe('girls grid', () => {
-  test('every day is empty and its tooltip names the real commits', async () => {
+  test('every day is empty, has its own excuse and never mentions commits', async () => {
     const days = [
       { date: '2026-02-13', count: 12, level: 4 },
       { date: '2026-02-14', count: 0, level: 0 },
@@ -185,13 +185,19 @@ describe('girls grid', () => {
       const cells = [...grid.querySelectorAll('[data-i]')];
       expect(new Set(cells.map((c) => c.getAttribute('fill'))).size).toBe(1);
 
+      const tip = grid.closest('[role=group]')?.nextElementSibling;
       fireEvent.pointerOver(cells[0]);
-      expect(screen.getByText('0 hours on Fri, Feb 13, 2026. 12 contributions.')).toBeInTheDocument();
+      expect(tip).toHaveTextContent(/^Fri, Feb 13: ./);
+      expect(tip).not.toHaveTextContent(/contribution|commit/i);
       fireEvent.pointerOver(cells[1]);
-      expect(screen.getByText('0 hours on Valentine’s Day. No commits either.')).toBeInTheDocument();
+      expect(tip).toHaveTextContent('Sat, Feb 14: Valentine’s Day. Table for one, please.');
+
+      fireEvent.click(cells[0]);
+      expect(tip).toHaveTextContent('Nice try. Still 0.');
+      expect(cells[0]).toHaveAttribute('fill', cells[1].getAttribute('fill'));
 
       await user.click(screen.getByRole('button', { name: 'Learn how we count hours' }));
-      expect(screen.getByText(/Code review doesn’t count/)).toBeInTheDocument();
+      expect(screen.getByText(/code review don’t count/)).toBeInTheDocument();
     } finally {
       vi.unstubAllGlobals();
     }

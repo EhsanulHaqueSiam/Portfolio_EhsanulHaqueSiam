@@ -198,6 +198,15 @@
 
 }
 
+/* The year grids scroll sideways on narrow screens; the site's scrollbar is too heavy for a row of 10px squares. */
+.gh-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+.gh-scroll::-webkit-scrollbar-thumb {
+  border: 0;
+  border-radius: 0;
+}
+
 /* GitHub grid: one ring and one tooltip that travel to the day under the pointer (StackActivity.tsx). */
 .gh-ring {
   fill: none;
@@ -214,7 +223,8 @@
   left: 0;
   top: 0;
   z-index: 10;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 100%;
   border: 1px solid hsl(var(--border));
   background: hsl(var(--background));
   padding: 6px 9px;
