@@ -2,9 +2,10 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useEffect, useId, useRef, useState } from 'react';
 import { profile, quote, skills } from '../../data/content';
-import { excuseFor, NICE_TRY } from '../../data/girls';
+import { excuseFor } from '../../data/girls';
 import { haptic } from '../../lib/haptics';
 import { sound } from '../../lib/sound';
+import { AskOut } from './AskOut';
 import { HeaderLink, Section } from './chrome';
 import { RollNumber } from './RollNumber';
 
@@ -88,7 +89,7 @@ export function Stack() {
 type Day = { date: string; count: number; level: number };
 const USER = profile.github.split('/').pop() ?? '';
 const FILL = ['hsl(var(--foreground)/0.07)', 'hsl(var(--foreground)/0.22)', 'hsl(var(--foreground)/0.42)', 'hsl(var(--foreground)/0.68)', 'hsl(var(--foreground)/0.95)'];
-// Legend only: no day has ever earned one, and a clicked day loses it again.
+// For the legend, and for a day someone asked Siam out from. No other day has earned one.
 const PINK = [FILL[0], 'hsl(var(--crush)/0.35)', 'hsl(var(--crush)/0.6)', 'hsl(var(--crush)/0.8)', 'hsl(var(--crush))'];
 // The grid spans two calendar years, so the year disambiguates days at either end.
 const fmt = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
@@ -110,13 +111,14 @@ function Legend({ fills }: { fills: string[] }) {
   );
 }
 
-/** A year of days, one square each; hovering a day rings it, names it and plays a note for its level. */
-function YearGrid({ days, label, tip: tipFor, empty = false }: { days: Day[] | null; label: string; tip: (day: Day) => string; empty?: boolean }) {
+type YearGridProps = { days: Day[] | null; label: string; tip: (day: Day) => string; fill: (day: Day) => string; note?: (day: Day) => void; onPick?: (day: Day) => void };
+
+/** A year of days, one square each; hovering a day rings it and names it. */
+function YearGrid({ days, label, tip: tipFor, fill, note, onPick }: YearGridProps) {
   const box = useRef<HTMLDivElement>(null);
   const ring = useRef<SVGRectElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const cellId = useId();
-  const tries = useRef(0);
 
   const weeks: Day[][] = [];
   if (days) for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
@@ -147,17 +149,11 @@ function YearGrid({ days, label, tip: tipFor, empty = false }: { days: Day[] | n
       for (const el of [r, t]) el.style.transition = '';
     }
     r.dataset.on = t.dataset.on = 'true';
-    if (day.count && !empty) sound.note(day.level * 2);
+    note?.(day);
   };
-  // Clicking an empty day turns it pink for a moment. It never lasts.
-  const attempt = (target: EventTarget) => {
-    if (!(target instanceof SVGElement) || !target.dataset.i || !tip.current) return;
-    point(target);
-    tip.current.textContent = NICE_TRY[tries.current++ % NICE_TRY.length];
-    place(target, tip.current);
-    target.animate([{ fill: PINK[4] }, { fill: PINK[4], offset: 0.35 }, { fill: FILL[0] }], { duration: 900, easing: 'ease-out' });
-    sound.open(false);
-    haptic();
+  const pick = (target: EventTarget) => {
+    const day = target instanceof SVGElement ? days?.[Number(target.dataset.i)] : undefined;
+    if (day) onPick?.(day);
   };
   const leave = () => {
     if (ring.current) ring.current.dataset.on = 'false';
@@ -166,7 +162,7 @@ function YearGrid({ days, label, tip: tipFor, empty = false }: { days: Day[] | n
 
   return (
     <div ref={box} className="relative">
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the click is a gag that changes nothing, so there is nothing for a keyboard to miss */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the button under the grid opens the same thing for a keyboard */}
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset implies form controls; this only names the scroller */}
       <div
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the grid overflows on phones, so its scroller must take focus for keyboard scrolling (WCAG 2.1.1)
@@ -174,7 +170,7 @@ function YearGrid({ days, label, tip: tipFor, empty = false }: { days: Day[] | n
         role="group"
         aria-label={`${label}, scrollable grid`}
         // 3px of room on every side so the hover ring and its stroke are not clipped by the scroller.
-        className="gh-scroll -m-[3px] overflow-x-auto p-[3px] pb-1.5"
+        className={`gh-scroll -m-[3px] overflow-x-auto p-[3px] pb-1.5 ${onPick ? 'cursor-pointer' : ''}`}
         ref={(el) => {
           // Narrow screens open on the most recent weeks (once, so later renders don't yank it back).
           if (el && days && !el.dataset.scrolled) {
@@ -183,13 +179,13 @@ function YearGrid({ days, label, tip: tipFor, empty = false }: { days: Day[] | n
           }
         }}
         onPointerOver={(e) => point(e.target)}
-        onClick={empty ? (e) => attempt(e.target) : undefined}
+        onClick={onPick && ((e) => pick(e.target))}
         onMouseLeave={leave}
         onScroll={leave}
       >
         {days ? (
           <svg viewBox={`0 0 ${weeks.length * 12} 84`} className="block h-auto w-full min-w-[520px] overflow-visible" role="img" aria-label={label}>
-            {weeks.map((w, x) => w.map((d, y) => <rect key={d.date} data-i={x * 7 + y} x={x * 12} y={y * 12} width={10} height={10} fill={(!empty && FILL[d.level]) || FILL[0]} />))}
+            {weeks.map((w, x) => w.map((d, y) => <rect key={d.date} data-i={x * 7 + y} x={x * 12} y={y * 12} width={10} height={10} fill={fill(d)} />))}
             <rect ref={ring} className="gh-ring" x={-1.5} y={-1.5} width={13} height={13} />
           </svg>
         ) : (
@@ -211,13 +207,29 @@ function YearGrid({ days, label, tip: tipFor, empty = false }: { days: Day[] | n
 
 const ZERO = '0 hours spent talking to girls in the last year';
 
-/** The joke under the commit grid: the same year, counted in hours spent talking to girls. */
+const commitFill = (day: Day) => FILL[day.level] ?? FILL[0];
+const commitNote = (day: Day) => {
+  if (day.count) sound.note(day.level * 2);
+};
+
+/** The joke under the commit grid: the same year, counted in hours spent talking to girls. A click opens AskOut. */
 function GirlsGrid({ days }: { days: Day[] | null }) {
+  const [asking, setAsking] = useState<{ day: string | null } | null>(null);
+  const [asked, setAsked] = useState<{ day: string | null } | null>(null);
+  const ask = (day: string | null) => {
+    setAsking({ day });
+    sound.open(true);
+    haptic('selection');
+  };
+
   return (
     <div data-playful="" className="mt-8">
-      <YearGrid days={days} label={ZERO} tip={girlsTip} empty />
+      <YearGrid days={days} label={ZERO} tip={girlsTip} fill={(d) => (d.date === asked?.day ? PINK[4] : FILL[0])} onPick={(d) => ask(d.date)} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[14px] text-muted-foreground">
-        <span className="text-foreground">{ZERO}</span>
+        <span className="text-foreground">
+          {ZERO}
+          {asked && <span className="whitespace-nowrap text-[hsl(var(--crush))]">, 1 pending review</span>}
+        </span>
         <Legend fills={PINK} />
       </div>
       <Collapsible
@@ -227,13 +239,19 @@ function GirlsGrid({ days }: { days: Day[] | null }) {
         }}
         className="mt-1 text-[14px]"
       >
-        <CollapsibleTrigger onMouseEnter={sound.tick} className="link-line text-muted-foreground transition-colors hover:text-foreground">
-          Learn how we count hours
-        </CollapsibleTrigger>
+        <div className="flex flex-wrap gap-x-5">
+          <button type="button" aria-haspopup="dialog" onMouseEnter={sound.tick} onClick={() => ask(null)} className="link-line">
+            Help fix this
+          </button>
+          <CollapsibleTrigger onMouseEnter={sound.tick} className="link-line text-muted-foreground transition-colors hover:text-foreground">
+            Learn how we count hours
+          </CollapsibleTrigger>
+        </div>
         <CollapsiblePanel>
           <p className="pt-0.5">Rounded down to the nearest hour. Mom, the cat and code review don’t count.</p>
         </CollapsiblePanel>
       </Collapsible>
+      {asking && <AskOut day={asking.day} onClose={() => setAsking(null)} onSent={() => setAsked(asking)} />}
     </div>
   );
 }
@@ -273,7 +291,7 @@ export function Activity() {
         {failed && <p className="text-[13px] text-muted-foreground">Couldn’t load contributions right now. Try the GitHub link above.</p>}
         {!failed && (
           <>
-            <YearGrid days={days} label={days ? `${total} contributions in the last year` : 'Contributions'} tip={commitTip} />
+            <YearGrid days={days} label={days ? `${total} contributions in the last year` : 'Contributions'} tip={commitTip} fill={commitFill} note={commitNote} />
             <div className="mt-2 flex items-center justify-between gap-3 text-[14px] text-muted-foreground">
               <span className="tabular-nums">
                 {days ? (

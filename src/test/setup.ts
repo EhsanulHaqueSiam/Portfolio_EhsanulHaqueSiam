@@ -11,10 +11,17 @@ globalThis.__UI_SDK_STRICT__ = true;
 HTMLElement.prototype.showPopover = () => {};
 HTMLElement.prototype.hidePopover = () => {};
 Element.prototype.getAnimations = () => [];
-Element.prototype.animate ??= () => ({}) as Animation;
 Element.prototype.scrollIntoView = () => {};
 Element.prototype.checkVisibility = () => true;
 Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
+// jsdom has <dialog> but not its modal methods.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};
 // jsdom has no canvas; the world and the picture reveal both do without one.
 HTMLCanvasElement.prototype.getContext = () => null;
 document.elementFromPoint = () => null;

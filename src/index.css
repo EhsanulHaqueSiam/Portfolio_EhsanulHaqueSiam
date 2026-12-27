@@ -40,7 +40,7 @@
   --signal-info: 200 90% 30%;      /* reserved: informational note */
   --signal-star: 40 92% 42%;       /* featured / award / star (hover flourish) */
   --merged: 262 60% 48%;           /* merged pull requests */
-  --crush: 326 78% 42%;            /* the girls grid's legend, and nothing else */
+  --crush: 326 78% 42%;            /* the girls grid and what it opens, and nothing else */
   --sea: 192 84% 24%;              /* dates and years, in the water's own color */
 
   /* The ONE earned, non-status emphasis accent (iris-violet, borrowed from
@@ -359,6 +359,22 @@
   .cmdk[open] {
     animation: cmdk-in 160ms var(--ease-out-strong);
     transform-origin: 50% 0;
+  }
+}
+/* The no-boys-allowed sign rattles once per knock (AskOut.tsx), in whole pixels like the rest of the art. */
+@media (prefers-reduced-motion: no-preference) {
+  .knocked {
+    animation: knocked 240ms steps(1, end);
+  }
+}
+@keyframes knocked {
+  0%,
+  50% {
+    transform: translateX(-4px);
+  }
+  25%,
+  75% {
+    transform: translateX(4px);
   }
 }
 @keyframes cmdk-in {

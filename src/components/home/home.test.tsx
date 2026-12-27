@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
 import { domAnimation, LazyMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { featuredProjects } from '../../data/content';
+import { KNOCKS } from '../../data/girls';
 import type { OpenSourceRepo } from '../../data/opensource';
 import { GlideList } from '../../lib/useGlide';
 import { Nav } from './chrome';
@@ -162,7 +163,8 @@ test('an agent can find and use every ui-sdk control on the page', async () => {
 });
 
 describe('girls grid', () => {
-  test('every day is empty, has its own excuse and never mentions commits', async () => {
+  const ZERO = '0 hours spent talking to girls in the last year';
+  const openGrid = async () => {
     const days = [
       { date: '2026-02-13', count: 12, level: 4 },
       { date: '2026-02-14', count: 0, level: 0 },
@@ -178,28 +180,66 @@ describe('girls grid', () => {
         disconnect() {}
       },
     );
-    try {
-      const user = userEvent.setup();
-      wrap(<Activity />);
-      const grid = await screen.findByRole('img', { name: '0 hours spent talking to girls in the last year' });
-      const cells = [...grid.querySelectorAll('[data-i]')];
-      expect(new Set(cells.map((c) => c.getAttribute('fill'))).size).toBe(1);
+    wrap(<Activity />);
+    const grid = await screen.findByRole('img', { name: ZERO });
+    return { user: userEvent.setup(), grid, cells: [...grid.querySelectorAll('[data-i]')] };
+  };
+  afterEach(() => vi.unstubAllGlobals());
 
-      const tip = grid.closest('[role=group]')?.nextElementSibling;
-      fireEvent.pointerOver(cells[0]);
-      expect(tip).toHaveTextContent(/^Fri, Feb 13: ./);
-      expect(tip).not.toHaveTextContent(/contribution|commit/i);
-      fireEvent.pointerOver(cells[1]);
-      expect(tip).toHaveTextContent('Sat, Feb 14: Valentine’s Day. Table for one, please.');
+  test('every day is empty, has its own excuse and never mentions commits', async () => {
+    const { user, grid, cells } = await openGrid();
+    expect(new Set(cells.map((c) => c.getAttribute('fill'))).size).toBe(1);
 
-      fireEvent.click(cells[0]);
-      expect(tip).toHaveTextContent('Nice try. Still 0.');
-      expect(cells[0]).toHaveAttribute('fill', cells[1].getAttribute('fill'));
+    const tip = grid.closest('[role=group]')?.nextElementSibling;
+    fireEvent.pointerOver(cells[0]);
+    expect(tip).toHaveTextContent(/^Fri, Feb 13: ./);
+    expect(tip).not.toHaveTextContent(/contribution|commit/i);
+    fireEvent.pointerOver(cells[1]);
+    expect(tip).toHaveTextContent('Sat, Feb 14: Valentine’s Day. Table for one, please.');
 
-      await user.click(screen.getByRole('button', { name: 'Learn how we count hours' }));
-      expect(screen.getByText(/code review don’t count/)).toBeInTheDocument();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    await user.click(screen.getByRole('button', { name: 'Learn how we count hours' }));
+    expect(screen.getByText(/code review don’t count/)).toBeInTheDocument();
+  });
+
+  test('a girl who clicks an old day can ask Siam out, and that day turns pink', async () => {
+    const { user, cells } = await openGrid();
+    fireEvent.click(cells[1]);
+    expect(screen.getByRole('dialog', { name: /Valentine’s Day. You’re \d+ days late/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'I’m a girl' }));
+
+    const name = screen.getByLabelText('Author');
+    expect(name).toHaveFocus();
+    expect(screen.getByLabelText<HTMLInputElement>('Merge date').value).toMatch(/-02-14$/);
+    await user.type(name, '  ');
+    expect(name).toBeInvalid();
+    await user.clear(name);
+    await user.type(name, 'Nadia & co');
+    await user.selectOptions(screen.getByLabelText('Changes'), 'Fuchka');
+    await user.click(screen.getByRole('button', { name: 'Merge into my weekend' }));
+
+    const mail = new URL(screen.getByRole<HTMLAnchorElement>('link', { name: 'Try again' }).href);
+    expect(mail.protocol).toBe('mailto:');
+    expect(mail.searchParams.get('subject')).toMatch(/^Fuchka on \w+, Feb 14\?$/);
+    expect(mail.searchParams.get('body')).toContain('I’m Nadia & co.');
+    expect(screen.getByText(/1 pending review/)).toBeInTheDocument();
+    expect(cells[1].getAttribute('fill')).not.toBe(cells[0].getAttribute('fill'));
+  });
+
+  test('boys only ever get as far as GitHub', async () => {
+    const { user, cells } = await openGrid();
+    await user.click(screen.getByRole('button', { name: 'Help fix this' }));
+    expect(screen.getByRole('dialog', { name: /^You can fix this graph. Fri, .+ is free.$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'I’m a boy' }));
+    expect(screen.getByRole('img', { name: /no boys allowed/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Author')).toBeNull();
+    for (const _ of KNOCKS) await user.click(screen.getByRole('button', { name: /^Knock/ }));
+    expect(screen.queryByRole('button', { name: /^Knock/ })).toBeNull();
+    const github = screen.getByRole('link', { name: 'Open a real pull request' });
+    expect(github).toHaveAttribute('href', expect.stringContaining('github.com'));
+    expect(github).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(cells[0].getAttribute('fill')).toBe(cells[1].getAttribute('fill'));
   });
 });

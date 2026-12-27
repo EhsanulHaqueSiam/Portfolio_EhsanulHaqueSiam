@@ -91,8 +91,8 @@ A snowman is still there on the next visit.
 Tokens are HSL triplets in `src/index.css` (`:root` day, `.dark` night). Night is the default.
 Interface color carries meaning only: `sea` for dates and places, `merged` for merged pull
 requests, `signal-success` for open to work, the ember underline for the email at the campfire.
-One exception is a joke: `crush` pink fills the legend of the "hours spent talking to girls" grid, and
-no day in that grid keeps it (a clicked day flashes pink and loses it).
+One exception is a joke: `crush` pink belongs to the "hours spent talking to girls" grid (its legend, the
+dialog it opens, and a day someone asked Siam out from), and to nothing else.
 Everything else colorful belongs to the world.
 
 ## 4. Type
@@ -111,8 +111,10 @@ years, counts and repo slugs. No uppercase labels and no small line above a titl
 - **PixelImage:** pictures arrive as big pixels and sharpen once. Wide pictures sit on a `matte`.
 - **Open source:** ui-sdk Collapsible per repo, stars from GitHub at build.
 - **Girls grid** (`GirlsGrid`): the commit grid again, all empty, between the commits and the quote so the
-  quote is its punchline. Each day has its own excuse (`data/girls.ts`), and clicking one
-  only gets a "nice try". Hidden in the plain version.
+  quote is its punchline. Each day has its own excuse (`data/girls.ts`). A click (or
+  "Help fix this") opens `AskOut`: how late you are for that day, then a pull request that asks Siam out for
+  girls (their own email app sends it) and a no-boys-allowed sign with a bouncer cat for boys. Hidden in the
+  plain version.
 - **All projects:** the rest of the projects wait in the HTML behind one button.
 - **⌘K menu, CV overlay, sound, haptics, badge on a lanyard:** as before.
 - **Plain version** (`lib/plain.ts`, footer and ⌘K): the same page with no world, motion or sound.

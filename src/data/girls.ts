@@ -38,5 +38,11 @@ export function excuseFor(date: string): string {
   return OCCASIONS[date.slice(5)] ?? EXCUSES[Math.floor(Date.parse(date) / 86_400_000) % EXCUSES.length];
 }
 
-/** Said in turn when someone clicks a day to fill it in. */
-export const NICE_TRY = ['Nice try. Still 0.', 'You can’t click your way out of this.', 'That’s not how talking works.', 'She saw that.', 'Okay, now you’re just being mean.'];
+/** What the bouncer says each time a boy knocks. After the last one he is sent to GitHub. */
+export const KNOCKS = [
+  'Meow. That means no.',
+  'The cat checked the list. You’re not on it.',
+  'There is no list. The cat just enjoys this.',
+  'Siam isn’t allowed in either. He’s outside with you.',
+  'Fine. Boys can use the back door. It’s called GitHub.',
+];
