@@ -1,9 +1,9 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
 import { domAnimation, LazyMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { featuredProjects } from '../../data/content';
 import type { OpenSourceRepo } from '../../data/opensource';
 import { GlideList } from '../../lib/useGlide';
@@ -12,7 +12,7 @@ import { Descent } from './Descent';
 import { OpenSource } from './OpenSource';
 import { shortRange } from './Rows';
 import { formatBibtex } from '../../data/papers';
-import { Stack } from './StackActivity';
+import { Activity, Stack } from './StackActivity';
 
 const wrap = (ui: ReactNode) => render(<LazyMotion features={domAnimation}>{ui}</LazyMotion>);
 
@@ -159,4 +159,41 @@ test('an agent can find and use every ui-sdk control on the page', async () => {
   });
   expect(result?.ok, result?.error?.message).toBe(true);
   expect(screen.getByRole('radio', { name: 'Tools' })).toBeChecked();
+});
+
+describe('girls grid', () => {
+  test('every day is empty and its tooltip names the real commits', async () => {
+    const days = [
+      { date: '2026-02-13', count: 12, level: 4 },
+      { date: '2026-02-14', count: 0, level: 0 },
+    ];
+    vi.stubGlobal('fetch', async () => Response.json({ total: { lastYear: 12 }, contributions: days }));
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(private seen: (entries: { isIntersecting: boolean }[]) => void) {}
+        observe() {
+          this.seen([{ isIntersecting: true }]);
+        }
+        disconnect() {}
+      },
+    );
+    try {
+      const user = userEvent.setup();
+      wrap(<Activity />);
+      const grid = await screen.findByRole('img', { name: '0 hours spent talking to girls in the last year' });
+      const cells = [...grid.querySelectorAll('[data-i]')];
+      expect(new Set(cells.map((c) => c.getAttribute('fill'))).size).toBe(1);
+
+      fireEvent.pointerOver(cells[0]);
+      expect(screen.getByText('0 hours on Fri, Feb 13, 2026. 12 contributions.')).toBeInTheDocument();
+      fireEvent.pointerOver(cells[1]);
+      expect(screen.getByText('0 hours on Valentine’s Day. No commits either.')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Learn how we count hours' }));
+      expect(screen.getByText(/Code review doesn’t count/)).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

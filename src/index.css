@@ -40,6 +40,7 @@
   --signal-info: 200 90% 30%;      /* reserved: informational note */
   --signal-star: 40 92% 42%;       /* featured / award / star (hover flourish) */
   --merged: 262 60% 48%;           /* merged pull requests */
+  --crush: 326 78% 42%;            /* the girls grid's legend, and nothing else */
   --sea: 192 84% 24%;              /* dates and years, in the water's own color */
 
   /* The ONE earned, non-status emphasis accent (iris-violet, borrowed from
@@ -97,6 +98,7 @@
   --signal-info: 190 90% 65%;
   --signal-star: 43 96% 56%;
   --merged: 255 92% 76%;
+  --crush: 326 90% 70%;
   --sea: 183 74% 70%;
 
 

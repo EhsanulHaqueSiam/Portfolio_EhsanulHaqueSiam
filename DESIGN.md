@@ -91,6 +91,8 @@ A snowman is still there on the next visit.
 Tokens are HSL triplets in `src/index.css` (`:root` day, `.dark` night). Night is the default.
 Interface color carries meaning only: `sea` for dates and places, `merged` for merged pull
 requests, `signal-success` for open to work, the ember underline for the email at the campfire.
+One exception is a joke: `crush` pink fills the legend of the "hours spent talking to girls" grid, and
+no day in that grid ever uses it.
 Everything else colorful belongs to the world.
 
 ## 4. Type
@@ -108,6 +110,8 @@ years, counts and repo slugs. No uppercase labels and no small line above a titl
   the pointer's light; the others are on a paper's card, on the 404 and behind "cat" in ⌘K.
 - **PixelImage:** pictures arrive as big pixels and sharpen once. Wide pictures sit on a `matte`.
 - **Open source:** ui-sdk Collapsible per repo, stars from GitHub at build.
+- **Girls grid** (`GirlsGrid`): the commit grid again, all empty, between the commits and the quote so the
+  quote is its punchline. Tooltips carry the day's true commit count. Hidden in the plain version.
 - **All projects:** the rest of the projects wait in the HTML behind one button.
 - **⌘K menu, CV overlay, sound, haptics, badge on a lanyard:** as before.
 - **Plain version** (`lib/plain.ts`, footer and ⌘K): the same page with no world, motion or sound.
