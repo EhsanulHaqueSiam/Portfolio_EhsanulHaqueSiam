@@ -205,6 +205,7 @@ describe('girls grid', () => {
     const { user, cells } = await openGrid();
     fireEvent.click(cells[1]);
     expect(screen.getByRole('dialog', { name: /Valentine’s Day. You’re \d+ days late/ })).toBeInTheDocument();
+    expect(screen.getByText(/My algorithm says/)).toHaveTextContent(/(girl|boy), \d\d% sure/);
     await user.click(screen.getByRole('button', { name: 'I’m a girl' }));
 
     const name = screen.getByLabelText('Author');

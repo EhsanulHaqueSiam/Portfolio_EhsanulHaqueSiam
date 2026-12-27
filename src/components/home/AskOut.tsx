@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { profile } from '../../data/content';
 import { KNOCKS } from '../../data/girls';
 import { dayName, offer, todayIso } from '../../lib/askOut';
+import { guess, readSignals, type Who } from '../../lib/guess';
 import { haptic } from '../../lib/haptics';
 import { sound } from '../../lib/sound';
 import { CAT } from '../../world/sprites';
@@ -49,7 +50,7 @@ function Bouncer() {
   );
 }
 
-function Boys() {
+function Boys({ fooled }: { fooled: boolean }) {
   const [knocks, setKnocks] = useState(0);
   const out = knocks === KNOCKS.length;
   return (
@@ -58,7 +59,7 @@ function Boys() {
         <Bouncer />
       </div>
       <p aria-live="polite" className="flex min-h-[3em] max-w-[20em] items-center text-[17px] leading-snug">
-        {knocks === 0 ? 'The cat is the bouncer. You can try knocking.' : KNOCKS[knocks - 1]}
+        {knocks === 0 ? `${fooled ? 'You fooled the algorithm. Not the cat.' : 'The cat is the bouncer.'} You can try knocking.` : KNOCKS[knocks - 1]}
       </p>
       {out ? (
         <a ref={takeFocus} href={REPO} target="_blank" rel="noopener noreferrer" className={WHITE}>
@@ -82,7 +83,7 @@ function Boys() {
   );
 }
 
-function Girls({ next, onSent }: { next: string; onSent: () => void }) {
+function Girls({ next, doubted, onSent }: { next: string; doubted: boolean; onSent: () => void }) {
   const [sent, setSent] = useState<string | null>(null);
 
   const send = (e: FormEvent<HTMLFormElement>) => {
@@ -146,7 +147,7 @@ function Girls({ next, onSent }: { next: string; onSent: () => void }) {
         </select>
       </label>
       <ul className="space-y-1 text-[14px]">
-        {CHECKS.map((c) => (
+        {(doubted ? [...CHECKS, 'Algorithm fired for doubting you'] : CHECKS).map((c) => (
           <li key={c}>
             <span aria-hidden="true" className="mr-2 text-signal-success">
               ✓
@@ -168,8 +169,9 @@ function Girls({ next, onSent }: { next: string; onSent: () => void }) {
  */
 export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: () => void; onSent: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [who, setWho] = useState<'girl' | 'boy' | null>(null);
+  const [who, setWho] = useState<Who | null>(null);
   const [{ line, next }] = useState(() => offer(day, todayIso()));
+  const [hunch] = useState(() => guess(readSignals(day)));
   const titleId = useId();
 
   const first = useRef<HTMLButtonElement>(null);
@@ -180,7 +182,7 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
     first.current?.focus();
   }, []);
 
-  const answer = (a: 'girl' | 'boy') => {
+  const answer = (a: Who) => {
     setWho(a);
     sound.click();
     haptic('selection');
@@ -217,6 +219,19 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
         {who === null && (
           <>
             <p className="font-serif text-[34px] leading-none">Who’s asking?</p>
+            <ul className="mt-4 space-y-1 font-mono text-[13px] leading-snug">
+              {hunch.clues.map((c, i) => (
+                <li key={c.text} className="swap-in flex justify-between gap-4" style={{ '--n': i * 6 } as React.CSSProperties}>
+                  <span>{c.text}</span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {c.weight > 0 ? 'girl' : 'boy'} +{Math.abs(c.weight)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 border-t border-border pt-3 text-[16px]">
+              My algorithm says <span className={hunch.who === 'girl' ? 'text-[hsl(var(--crush))]' : 'font-medium'}>{hunch.who}</span>, {hunch.sure}% sure. It was trained on 0 girls.
+            </p>
             <div className="mt-5 flex flex-wrap gap-2.5">
               <button type="button" ref={first} onClick={() => answer('girl')} className={PINK}>
                 I’m a girl
@@ -230,8 +245,8 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
             </div>
           </>
         )}
-        {who === 'girl' && <Girls next={next} onSent={onSent} />}
-        {who === 'boy' && <Boys />}
+        {who === 'girl' && <Girls next={next} doubted={hunch.who === 'boy'} onSent={onSent} />}
+        {who === 'boy' && <Boys fooled={hunch.who === 'girl'} />}
       </div>
     </dialog>
   );
