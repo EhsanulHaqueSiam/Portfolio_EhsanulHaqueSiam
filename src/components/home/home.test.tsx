@@ -5,7 +5,7 @@ import { domAnimation, LazyMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { featuredProjects } from '../../data/content';
-import { KNOCKS, QUESTIONS } from '../../data/girls';
+import { KNOCKS, QUESTIONS, VERDICTS } from '../../data/girls';
 import type { OpenSourceRepo } from '../../data/opensource';
 import { GlideList } from '../../lib/useGlide';
 import { Nav } from './chrome';
@@ -257,6 +257,8 @@ describe('girls grid', () => {
     await user.click(screen.getByRole('button', { name: QUESTIONS[1].boy }));
     await user.click(screen.getByRole('button', { name: QUESTIONS[2].boy }));
     expect(screen.getByText(/^You’re a/)).toHaveTextContent('You’re a boy.');
+
+    expect(screen.getByText(VERDICTS.boy)).toBeInTheDocument();
 
     // It is only a guess: she can still say otherwise.
     await user.click(screen.getByRole('button', { name: 'I’m a girl' }));

@@ -53,3 +53,12 @@ export const QUESTIONS = [
   { ask: 'How many pillows are on your bed?', boy: 'One, I think', girl: 'It’s mostly pillows' },
   { ask: 'Your friend gets a haircut. You say:', boy: 'Nothing. I didn’t notice', girl: 'OMG turn around' },
 ];
+
+/** Said above each question after the first. */
+export const QUIZ_ASIDES = ['Interesting. The cat is taking notes.', 'It’s a tie. This one decides everything.'];
+
+/** Under the guess, before they confirm it. */
+export const VERDICTS = {
+  girl: 'Siam needs a minute to fix his hair.',
+  boy: 'Siam got excited for nothing. Thanks for that.',
+};

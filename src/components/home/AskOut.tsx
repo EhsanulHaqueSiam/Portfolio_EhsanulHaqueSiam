@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { profile } from '../../data/content';
-import { KNOCKS, QUESTIONS } from '../../data/girls';
+import { KNOCKS, QUESTIONS, QUIZ_ASIDES, VERDICTS } from '../../data/girls';
 import { dayName, offer, todayIso } from '../../lib/askOut';
 import { fromAnswers, fromName, type Guess, guess, readSignals, type Who } from '../../lib/guess';
 import { haptic } from '../../lib/haptics';
@@ -210,7 +210,7 @@ function Asking({ stage, setStage, name, setName, day, answer, close }: AskingPr
       )}
       {stage.at === 'quiz' && question && (
         <div key={question.ask}>
-          <p className="text-[14px] text-muted-foreground">{stage.answers.length === 0 ? `“${name.trim()}” is new to me. Quick test.` : `Question ${stage.answers.length + 1}`}</p>
+          <p className="text-[14px] text-muted-foreground">{stage.answers.length === 0 ? `“${name.trim()}” could go either way. Quick test.` : QUIZ_ASIDES[stage.answers.length - 1]}</p>
           <p ref={takeFocus} tabIndex={-1} className="mt-2 font-serif text-[30px] leading-[1.05] !shadow-none outline-none">
             {question.ask}
           </p>
@@ -228,6 +228,7 @@ function Asking({ stage, setStage, name, setName, day, answer, close }: AskingPr
           <p ref={takeFocus} tabIndex={-1} className="font-serif text-[34px] leading-none !shadow-none outline-none">
             You’re a <span className={stage.guess.who === 'girl' ? 'text-[hsl(var(--crush))]' : undefined}>{stage.guess.who}</span>. {stage.guess.sure}% sure.
           </p>
+          <p className="mt-2.5 text-[16px] leading-snug">{VERDICTS[stage.guess.who]}</p>
           <ul className="mt-4 space-y-1 font-mono text-[13px] leading-snug">
             {stage.guess.clues.map((c, i) => (
               <li key={c.text} className="swap-in flex justify-between gap-4" style={{ '--n': i * 6 } as React.CSSProperties}>
