@@ -5,7 +5,7 @@ import { domAnimation, LazyMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { featuredProjects } from '../../data/content';
-import { KNOCKS } from '../../data/girls';
+import { KNOCKS, QUESTIONS } from '../../data/girls';
 import type { OpenSourceRepo } from '../../data/opensource';
 import { GlideList } from '../../lib/useGlide';
 import { Nav } from './chrome';
@@ -205,12 +205,16 @@ describe('girls grid', () => {
     const { user, cells } = await openGrid();
     fireEvent.click(cells[1]);
     expect(screen.getByRole('dialog', { name: /Valentine’s Day. You’re \d+ days late/ })).toBeInTheDocument();
-    expect(screen.getByText(/My algorithm says/)).toHaveTextContent(/(girl|boy), \d\d% sure/);
+    await user.type(screen.getByLabelText('Who’s asking?'), 'Nadia');
+    await user.click(screen.getByRole('button', { name: 'Guess who I am' }));
+    expect(await screen.findByText(/^You’re a/)).toHaveTextContent(/^You’re a girl. 9\d% sure.$/);
     await user.click(screen.getByRole('button', { name: 'I’m a girl' }));
 
     const name = screen.getByLabelText('Author');
     expect(name).toHaveFocus();
     expect(screen.getByLabelText<HTMLInputElement>('Merge date').value).toMatch(/-02-14$/);
+    expect(name).toHaveValue('Nadia');
+    await user.clear(name);
     await user.type(name, '  ');
     expect(name).toBeInvalid();
     await user.clear(name);
@@ -242,5 +246,20 @@ describe('girls grid', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(cells[0].getAttribute('fill')).toBe(cells[1].getAttribute('fill'));
+  });
+
+  test('a name it does not know gets questions, and two answers alike settle it', async () => {
+    const { user, cells } = await openGrid();
+    fireEvent.click(cells[0]);
+    await user.type(screen.getByLabelText('Who’s asking?'), 'Xqzv');
+    await user.click(screen.getByRole('button', { name: 'Guess who I am' }));
+    await user.click(await screen.findByRole('button', { name: QUESTIONS[0].girl }));
+    await user.click(screen.getByRole('button', { name: QUESTIONS[1].boy }));
+    await user.click(screen.getByRole('button', { name: QUESTIONS[2].boy }));
+    expect(screen.getByText(/^You’re a/)).toHaveTextContent('You’re a boy.');
+
+    // It is only a guess: she can still say otherwise.
+    await user.click(screen.getByRole('button', { name: 'I’m a girl' }));
+    expect(screen.getByText('Algorithm fired for doubting you')).toBeInTheDocument();
   });
 });

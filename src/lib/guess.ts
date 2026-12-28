@@ -1,7 +1,7 @@
 /**
- * The joke algorithm behind "Who's asking?". It weighs things every page can already see, in the browser,
- * and nothing is stored or sent. It knows nothing real about anyone, so it only ever suggests: the visitor
- * always answers for themselves.
+ * The algorithm behind "Who's asking?". The name (lib/names.ts) or three questions decide it; the clues any
+ * page can see are there for the laugh and can't outweigh them. All of it stays in the browser, and it only
+ * ever suggests: the visitor always answers for themselves.
  */
 export type Who = 'girl' | 'boy';
 export type Signals = { ua: string; from: string; hour: number; light: boolean; day: string | null };
@@ -39,10 +39,18 @@ const DEVICES: [RegExp, Clue][] = [
 
 const first = (list: [RegExp, Clue][], text: string) => list.find(([re]) => re.test(text))?.[1];
 
-export function guess({ ua, from, hour, light, day }: Signals): Guess {
+/** What actually settles it, and how sure that makes us. Names the list knows are right about 19 times in 20. */
+type Proof = { who: Who; text: string; sure: number };
+export const fromName = (name: string, who: Who): Proof => ({ who, text: `“${name}” is a ${who}’s name`, sure: 94 });
+export const fromAnswers = (who: Who): Proof => ({ who, text: `Answers like a ${who}`, sure: 80 });
+/** More than every joke clue put together, so the proof always wins. */
+const DECISIVE = 200;
+
+export function guess(proof: Proof, { ua, from, hour, light, day }: Signals): Guess {
   // Apps such as Instagram open links in their own browser and name themselves there.
   const source = first(SOURCES, from) ?? first(SOURCES.slice(0, 4), ua);
   const clues = [
+    { text: proof.text, weight: proof.who === 'girl' ? DECISIVE : -DECISIVE },
     { text: 'Reading a developer’s portfolio', weight: -15 },
     source ?? { text: 'Came from nowhere. Mysterious', weight: 10 },
     first(DEVICES, ua),
@@ -50,8 +58,9 @@ export function guess({ ua, from, hour, light, day }: Signals): Guess {
     light ? { text: 'Uses light mode. Brave', weight: 10 } : undefined,
     day?.endsWith('-02-14') ? { text: 'Went straight for Valentine’s Day', weight: 25 } : undefined,
   ].filter((c) => c !== undefined);
-  const score = clues.reduce((sum, c) => sum + c.weight, 0);
-  return { who: score > 0 ? 'girl' : 'boy', sure: Math.min(50 + Math.max(Math.abs(score), 1), 99), clues };
+  // The jokes only nudge the number, a few points either way.
+  const nudge = (Math.abs(clues.reduce((sum, c) => sum + c.weight, 0)) - DECISIVE) / 25;
+  return { who: proof.who, sure: Math.round(Math.min(proof.sure + nudge, 99)), clues };
 }
 
 /** What this page can see. A link from another page of the site says nothing about where they came from. */

@@ -1,9 +1,10 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { profile } from '../../data/content';
-import { KNOCKS } from '../../data/girls';
+import { KNOCKS, QUESTIONS } from '../../data/girls';
 import { dayName, offer, todayIso } from '../../lib/askOut';
-import { guess, readSignals, type Who } from '../../lib/guess';
+import { fromAnswers, fromName, type Guess, guess, readSignals, type Who } from '../../lib/guess';
 import { haptic } from '../../lib/haptics';
+import { type NameList, whoIs } from '../../lib/names';
 import { sound } from '../../lib/sound';
 import { CAT } from '../../world/sprites';
 
@@ -83,7 +84,7 @@ function Boys({ fooled }: { fooled: boolean }) {
   );
 }
 
-function Girls({ next, doubted, onSent }: { next: string; doubted: boolean; onSent: () => void }) {
+function Girls({ next, name, doubted, onSent }: { next: string; name: string; doubted: boolean; onSent: () => void }) {
   const [sent, setSent] = useState<string | null>(null);
 
   const send = (e: FormEvent<HTMLFormElement>) => {
@@ -131,7 +132,7 @@ function Girls({ next, doubted, onSent }: { next: string; doubted: boolean; onSe
         <label className="text-[14px] text-muted-foreground">
           Author
           {/* The pattern asks for one visible character, so a name of only spaces doesn't pass. */}
-          <input ref={takeFocus} name="name" required pattern=".*\S.*" title="Your name" maxLength={60} autoComplete="given-name" placeholder="Your name…" className={FIELD} />
+          <input ref={takeFocus} name="name" required pattern=".*\S.*" title="Your name" defaultValue={name} maxLength={60} autoComplete="given-name" placeholder="Your name…" className={FIELD} />
         </label>
         <label className="text-[14px] text-muted-foreground">
           Merge date
@@ -163,6 +164,97 @@ function Girls({ next, doubted, onSent }: { next: string; doubted: boolean; onSe
   );
 }
 
+type Stage = { at: 'name' } | { at: 'quiz'; answers: Who[] } | { at: 'guess'; guess: Guess };
+
+// About as big as a photo, so it only loads once someone opens the dialog. Without it, the questions still work.
+const loadNames = (): Promise<NameList | null> => import('../../data/names.json').then((m) => m.default).catch(() => null);
+
+type AskingProps = { stage: Stage; setStage: (s: Stage) => void; name: string; setName: (n: string) => void; day: string | null; answer: (w: Who) => void; close: () => void };
+
+/** Works out who is asking: from the name when the list knows it, else from three questions. Answering directly is always possible. */
+function Asking({ stage, setStage, name, setName, day, answer, close }: AskingProps) {
+  useEffect(() => {
+    loadNames();
+  }, []);
+
+  const lookUp = async (e: FormEvent) => {
+    e.preventDefault();
+    sound.click();
+    haptic('selection');
+    const list = await loadNames();
+    const found = list && whoIs(name, list);
+    setStage(found ? { at: 'guess', guess: guess(fromName(name.trim(), found), readSignals(day)) } : { at: 'quiz', answers: [] });
+  };
+  const reply = (answers: Who[]) => {
+    sound.click();
+    haptic('selection');
+    const settled = (['girl', 'boy'] as const).find((w) => answers.filter((a) => a === w).length === 2);
+    setStage(settled ? { at: 'guess', guess: guess(fromAnswers(settled), readSignals(day)) } : { at: 'quiz', answers });
+  };
+
+  const guessed = stage.at === 'guess';
+  const question = stage.at === 'quiz' ? QUESTIONS[stage.answers.length] : null;
+  const quiet = `${BUTTON} !px-1 text-muted-foreground hover:text-foreground`;
+  return (
+    <>
+      {stage.at === 'name' && (
+        <form onSubmit={lookUp}>
+          <label className="block font-serif text-[34px] leading-none">
+            Who’s asking?
+            <input ref={takeFocus} value={name} onChange={(e) => setName(e.target.value)} required pattern=".*\S.*" title="Your name" maxLength={60} autoComplete="given-name" placeholder="Your name…" className={`${FIELD} !mt-4 font-sans`} />
+          </label>
+          <button type="submit" className={`${WHITE} mt-3`}>
+            Guess who I am
+          </button>
+        </form>
+      )}
+      {stage.at === 'quiz' && question && (
+        <div key={question.ask}>
+          <p className="text-[14px] text-muted-foreground">{stage.answers.length === 0 ? `“${name.trim()}” is new to me. Quick test.` : `Question ${stage.answers.length + 1}`}</p>
+          <p ref={takeFocus} tabIndex={-1} className="mt-2 font-serif text-[30px] leading-[1.05] !shadow-none outline-none">
+            {question.ask}
+          </p>
+          <div className="mt-4 grid gap-2">
+            {(stage.answers.length % 2 ? (['girl', 'boy'] as const) : (['boy', 'girl'] as const)).map((w) => (
+              <button key={w} type="button" onClick={() => reply([...stage.answers, w])} className={`${BUTTON} border border-border text-left transition-colors hover:bg-secondary`}>
+                {question[w]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {guessed && (
+        <>
+          <p ref={takeFocus} tabIndex={-1} className="font-serif text-[34px] leading-none !shadow-none outline-none">
+            You’re a <span className={stage.guess.who === 'girl' ? 'text-[hsl(var(--crush))]' : undefined}>{stage.guess.who}</span>. {stage.guess.sure}% sure.
+          </p>
+          <ul className="mt-4 space-y-1 font-mono text-[13px] leading-snug">
+            {stage.guess.clues.map((c, i) => (
+              <li key={c.text} className="swap-in flex justify-between gap-4" style={{ '--n': i * 6 } as React.CSSProperties}>
+                <span className="min-w-0 break-words">{c.text}</span>
+                <span className="shrink-0 text-muted-foreground">
+                  {c.weight > 0 ? 'girl' : 'boy'} +{Math.abs(c.weight)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className={`mt-5 flex flex-wrap ${guessed ? 'gap-2.5' : 'gap-x-5 border-t border-border pt-2'}`}>
+        <button type="button" onClick={() => answer('girl')} className={guessed ? PINK : quiet}>
+          I’m a girl
+        </button>
+        <button type="button" onClick={() => answer('boy')} className={guessed ? WHITE : quiet}>
+          I’m a boy
+        </button>
+        <button type="button" onClick={close} className={quiet}>
+          Just looking
+        </button>
+      </div>
+    </>
+  );
+}
+
 /**
  * What a click on the girls grid opens. Girls get a pull request that asks Siam out, boys get the cat.
  * Mounted only while open, so every visit starts from the question.
@@ -171,15 +263,18 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
   const dialog = useRef<HTMLDialogElement>(null);
   const [who, setWho] = useState<Who | null>(null);
   const [{ line, next }] = useState(() => offer(day, todayIso()));
-  const [hunch] = useState(() => guess(readSignals(day)));
+  const [name, setName] = useState('');
+  const [stage, setStage] = useState<Stage>({ at: 'name' });
+  const hunch = stage.at === 'guess' ? stage.guess.who : null;
   const titleId = useId();
 
-  const first = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
+    const d = dialog.current;
+    if (!d || d.open) return;
+    d.showModal();
     // showModal focuses the close button, which comes first in the markup.
-    first.current?.focus();
+    d.querySelector('input')?.focus();
   }, []);
 
   const answer = (a: Who) => {
@@ -212,41 +307,13 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
             'No boys allowed'
           ) : (
             <>
-              {line} <span className="text-[hsl(var(--crush))]">{next === day ? 'I’m free.' : `${dayName(next)} is free.`}</span>
+              {line} <span className="inline-block text-[hsl(var(--crush))]">{next === day ? 'I’m free.' : `${dayName(next)} is free.`}</span>
             </>
           )}
         </h3>
-        {who === null && (
-          <>
-            <p className="font-serif text-[34px] leading-none">Who’s asking?</p>
-            <ul className="mt-4 space-y-1 font-mono text-[13px] leading-snug">
-              {hunch.clues.map((c, i) => (
-                <li key={c.text} className="swap-in flex justify-between gap-4" style={{ '--n': i * 6 } as React.CSSProperties}>
-                  <span>{c.text}</span>
-                  <span className="shrink-0 text-muted-foreground">
-                    {c.weight > 0 ? 'girl' : 'boy'} +{Math.abs(c.weight)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 border-t border-border pt-3 text-[16px]">
-              My algorithm says <span className={hunch.who === 'girl' ? 'text-[hsl(var(--crush))]' : 'font-medium'}>{hunch.who}</span>, {hunch.sure}% sure. It was trained on 0 girls.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <button type="button" ref={first} onClick={() => answer('girl')} className={PINK}>
-                I’m a girl
-              </button>
-              <button type="button" onClick={() => answer('boy')} className={WHITE}>
-                I’m a boy
-              </button>
-              <button type="button" onClick={close} className={`${BUTTON} !px-1 text-muted-foreground hover:text-foreground`}>
-                Just looking
-              </button>
-            </div>
-          </>
-        )}
-        {who === 'girl' && <Girls next={next} doubted={hunch.who === 'boy'} onSent={onSent} />}
-        {who === 'boy' && <Boys fooled={hunch.who === 'girl'} />}
+        {who === null && <Asking stage={stage} setStage={setStage} name={name} setName={setName} day={day} answer={answer} close={close} />}
+        {who === 'girl' && <Girls next={next} name={name} doubted={hunch === 'boy'} onSent={onSent} />}
+        {who === 'boy' && <Boys fooled={hunch === 'girl'} />}
       </div>
     </dialog>
   );

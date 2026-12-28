@@ -46,3 +46,10 @@ export const KNOCKS = [
   'Siam isn’t allowed in either. He’s outside with you.',
   'Fine. Boys can use the back door. It’s called GitHub.',
 ];
+
+/** Asked when a name isn't on the list. Two answers the same way settle it. */
+export const QUESTIONS = [
+  { ask: 'How many bottles are in your shower?', boy: 'One. It does everything', girl: 'I lost count' },
+  { ask: 'How many pillows are on your bed?', boy: 'One, I think', girl: 'It’s mostly pillows' },
+  { ask: 'Your friend gets a haircut. You say:', boy: 'Nothing. I didn’t notice', girl: 'OMG turn around' },
+];
