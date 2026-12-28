@@ -65,7 +65,7 @@ src/
 ├── App.tsx                   # picks the home descent or an inner page under a strip of the world
 ├── world/                    # the pixel world, no React: ramps, scene, render, mount, strip (see DESIGN.md)
 ├── components/home/          # Descent (home), World (canvas + cats), chrome (Nav, Section, Footer), Detail
-│                             #   (work, project, paper, 404), OpenSource, StackActivity, AskOut, CommandMenu, Badge,
+│                             #   (work, project, paper, 404), OpenSource, StackActivity, AskOut + AskCat, CommandMenu, Badge,
 │                             #   Rows helpers, icons + brandPaths (Simple Icons, CC0)
 ├── components/Resume.tsx     # CV overlay: #resume, and #resume-print for hq's PDF printer
 ├── components/ui/            # Icons, ThemeToggle (still used)

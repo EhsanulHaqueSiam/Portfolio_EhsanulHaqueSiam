@@ -115,7 +115,8 @@ years, counts and repo slugs. No uppercase labels and no small line above a titl
   "Help fix this") opens `AskOut`: how late you are for that day, a guess at
   who is asking from their name (`lib/names.ts`) or three questions, worked out in the browser, never sent and
   never binding, then a pull request that asks Siam out for
-  girls (their own email app sends it) and a no-boys-allowed sign with a bouncer cat for boys. Hidden in the
+  girls (their own email app sends it) and a no-boys-allowed sign with a bouncer cat for boys, who can
+  become a wingman. The cat acts out every step on a ledge at the top (`AskCat.tsx`). Hidden in the
   plain version.
 - **All projects:** the rest of the projects wait in the HTML behind one button.
 - **⌘K menu, CV overlay, sound, haptics, badge on a lanyard:** as before.

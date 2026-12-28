@@ -7,9 +7,11 @@ import { haptic } from '../../lib/haptics';
 import { type NameList, whoIs } from '../../lib/names';
 import { sound } from '../../lib/sound';
 import { CAT } from '../../world/sprites';
+import { CatStage, type Mood, pixels, SHADES } from './AskCat';
 
 const PLANS = ['Coffee', 'Fuchka', 'A long walk', 'Fixing my laptop'];
 const CHECKS = ['Siam is free that day', 'Siam is free every day', 'Approved by Siam before you opened it'];
+const SITE = 'https://ehsiam.me';
 const REPO = `${profile.github}/Portfolio_EhsanulHaqueSiam`;
 
 const BUTTON = 'press min-h-[44px] px-4 py-2.5 text-[15px] font-medium focus-visible:!outline-foreground';
@@ -33,21 +35,53 @@ const LETTERS: Record<string, string[]> = {
   E: ['xxxxx', 'x....', 'x....', 'xxxx.', 'x....', 'x....', 'xxxxx'],
   D: ['xxxx.', 'x...x', 'x...x', 'x...x', 'x...x', 'x...x', 'xxxx.'],
 };
-/** One path for every filled pixel of a drawing. */
-const pixels = (rows: readonly string[], dx: number, dy: number) => rows.map((row, y) => [...row].map((c, x) => (c === '.' ? '' : `M${dx + x} ${dy + y}h1v1h-1z`)).join('')).join('');
 const word = (text: string, y: number) => [...text].map((c, i) => pixels(LETTERS[c], Math.round((57 - text.length * 6 + 1) / 2) + i * 6, y)).join('');
 const SIGN = word('NO', 15) + word('BOYS', 24) + word('ALLOWED', 33);
 
 /** The cat, in sunglasses, on top of the sign. */
-function Bouncer() {
+function Bouncer({ off }: { off: boolean }) {
   return (
     <svg viewBox="0 0 57 50" shapeRendering="crispEdges" role="img" aria-label="A pixel sign that says no boys allowed, with a cat in sunglasses sitting on it" className="mx-auto block w-[228px]">
       <path d="M12 43h3v7h-3zM42 43h3v7h-3z" className="fill-muted-foreground" />
       <path d="M3 12h51v1h1v29h-1v1h-51v-1h-1v-29h1z" className="fill-[hsl(var(--crush))]" />
       <path d={SIGN} className="fill-background" />
-      <path d={pixels(CAT, 34, 1)} className="fill-foreground" />
-      <path d="M35 5h8v1h-8zM36 6h2v1h-2zM40 6h2v1h-2z" className="fill-[hsl(var(--crush))]" />
+      <g className="bouncer">
+        <path d={pixels(CAT, 34, 1)} className="fill-foreground" />
+        <path d={SHADES} transform={`translate(34 ${off ? -2 : 1})`} className="fill-[hsl(var(--crush))]" />
+      </g>
     </svg>
+  );
+}
+
+const SHARE = { title: 'Go out with Siam', text: 'This guy’s portfolio has a graph of the hours he spent talking to girls. It’s 0. Please help.', url: `${SITE}/#github` };
+
+/** The consolation prize: send the page to a girl. The phone's share sheet where there is one, else the clipboard. */
+function Wingman() {
+  const [said, setSaid] = useState('Send this to a girl');
+  const share = async () => {
+    haptic('success');
+    try {
+      if (navigator.share) {
+        await navigator.share(SHARE);
+        setSaid('You’re hired');
+      } else {
+        await navigator.clipboard.writeText(`${SHARE.text} ${SHARE.url}`);
+        setSaid('Copied. Go be brave');
+      }
+      sound.meow();
+    } catch {
+      // Closing the share sheet lands here too, and needs no message.
+    }
+  };
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <button ref={takeFocus} type="button" onClick={share} className={PINK}>
+        <span aria-live="polite">{said}</span>
+      </button>
+      <a href={REPO} target="_blank" rel="noopener noreferrer" className="link-line text-[14px] text-muted-foreground transition-colors hover:text-foreground">
+        Or open a real pull request
+      </a>
+    </div>
   );
 }
 
@@ -57,15 +91,13 @@ function Boys({ fooled }: { fooled: boolean }) {
   return (
     <div className="flex flex-col items-center gap-5 text-center">
       <div key={knocks} className={knocks ? 'knocked' : undefined}>
-        <Bouncer />
+        <Bouncer off={out} />
       </div>
       <p aria-live="polite" className="flex min-h-[3em] max-w-[20em] items-center text-[17px] leading-snug">
         {knocks === 0 ? `${fooled ? 'You fooled the algorithm. Not the cat.' : 'The cat is the bouncer.'} You can try knocking.` : KNOCKS[knocks - 1]}
       </p>
       {out ? (
-        <a ref={takeFocus} href={REPO} target="_blank" rel="noopener noreferrer" className={WHITE}>
-          Open a real pull request
-        </a>
+        <Wingman />
       ) : (
         <button
           type="button"
@@ -104,7 +136,7 @@ function Girls({ next, name, doubted, onSent }: { next: string; name: string; do
 
   if (sent)
     return (
-      <div className="space-y-4 text-[16px]">
+      <div className="swap-in space-y-4 text-[16px]">
         <p>
           <span className="bg-merged px-2.5 py-1 text-[14px] font-medium text-background">Ready to merge</span>
         </p>
@@ -164,14 +196,16 @@ function Girls({ next, name, doubted, onSent }: { next: string; name: string; do
   );
 }
 
-type Stage = { at: 'name' } | { at: 'quiz'; answers: Who[] } | { at: 'guess'; guess: Guess };
+type Stage = { at: 'name' } | { at: 'sniff' } | { at: 'quiz'; answers: Who[] } | { at: 'guess'; guess: Guess };
 
 // About as big as a photo, so it only loads once someone opens the dialog. Without it, the questions still work.
 const loadNames = (): Promise<NameList | null> => import('../../data/names.json').then((m) => m.default).catch(() => null);
 
 type AskingProps = { stage: Stage; setStage: (s: Stage) => void; name: string; setName: (n: string) => void; day: string | null; answer: (w: Who) => void; close: () => void };
 
-/** Works out who is asking: from the name when the list knows it, else from three questions. Answering directly is always possible. */
+const SNIFF = 900;
+
+/** Works out who is asking: from the name when the list knows it, else from three questions. They confirm it themselves. */
 function Asking({ stage, setStage, name, setName, day, answer, close }: AskingProps) {
   useEffect(() => {
     loadNames();
@@ -181,7 +215,9 @@ function Asking({ stage, setStage, name, setName, day, answer, close }: AskingPr
     e.preventDefault();
     sound.click();
     haptic('selection');
-    const list = await loadNames();
+    setStage({ at: 'sniff' });
+    // The cat gets a moment to sniff, so the answer has some suspense.
+    const [list] = await Promise.all([loadNames(), new Promise((r) => setTimeout(r, SNIFF))]);
     const found = list && whoIs(name, list);
     setStage(found ? { at: 'guess', guess: guess(fromName(name.trim(), found), readSignals(day)) } : { at: 'quiz', answers: [] });
   };
@@ -194,7 +230,6 @@ function Asking({ stage, setStage, name, setName, day, answer, close }: AskingPr
 
   const guessed = stage.at === 'guess';
   const question = stage.at === 'quiz' ? QUESTIONS[stage.answers.length] : null;
-  const quiet = `${BUTTON} !px-1 text-muted-foreground hover:text-foreground`;
   return (
     <>
       {stage.at === 'name' && (
@@ -208,8 +243,13 @@ function Asking({ stage, setStage, name, setName, day, answer, close }: AskingPr
           </button>
         </form>
       )}
+      {stage.at === 'sniff' && (
+        <p ref={takeFocus} tabIndex={-1} role="status" className="break-words font-serif text-[34px] leading-none !shadow-none outline-none">
+          Sniffing “{name.trim()}”…
+        </p>
+      )}
       {stage.at === 'quiz' && question && (
-        <div key={question.ask}>
+        <div key={question.ask} className="swap-in">
           <p className="text-[14px] text-muted-foreground">{stage.answers.length === 0 ? `“${name.trim()}” could go either way. Quick test.` : QUIZ_ASIDES[stage.answers.length - 1]}</p>
           <p ref={takeFocus} tabIndex={-1} className="mt-2 font-serif text-[30px] leading-[1.05] !shadow-none outline-none">
             {question.ask}
@@ -241,18 +281,44 @@ function Asking({ stage, setStage, name, setName, day, answer, close }: AskingPr
           </ul>
         </>
       )}
-      <div className={`mt-5 flex flex-wrap ${guessed ? 'gap-2.5' : 'gap-x-5 border-t border-border pt-2'}`}>
-        <button type="button" onClick={() => answer('girl')} className={guessed ? PINK : quiet}>
-          I’m a girl
+      {stage.at !== 'sniff' && (
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          {guessed && (
+            <>
+              <button type="button" onClick={() => answer('girl')} className={PINK}>
+                I’m a girl
+              </button>
+              <button type="button" onClick={() => answer('boy')} className={WHITE}>
+                I’m a boy
+              </button>
+            </>
+          )}
+          <button type="button" onClick={close} className={`${BUTTON} !px-1 text-muted-foreground hover:text-foreground`}>
+            Just looking
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A boy's name that says it's a girl: the cat wants to hear it twice. Girls with such names exist, so a promise is enough. */
+function Doubts({ onGirl, onBoy }: { onGirl: () => void; onBoy: () => void }) {
+  return (
+    <div className="swap-in">
+      <p ref={takeFocus} tabIndex={-1} className="font-serif text-[34px] leading-none !shadow-none outline-none">
+        The cat has doubts.
+      </p>
+      <p className="mt-3 break-words text-[16px] leading-snug">It says you smell like a boy. Siam only dates girls. Look the cat in the eyes and promise.</p>
+      <div className="mt-5 flex flex-wrap gap-2.5">
+        <button type="button" onClick={onGirl} className={PINK}>
+          I promise, I’m a girl
         </button>
-        <button type="button" onClick={() => answer('boy')} className={guessed ? WHITE : quiet}>
-          I’m a boy
-        </button>
-        <button type="button" onClick={close} className={quiet}>
-          Just looking
+        <button type="button" onClick={onBoy} className={WHITE}>
+          Okay, I’m a boy
         </button>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -262,13 +328,13 @@ function Asking({ stage, setStage, name, setName, day, answer, close }: AskingPr
  */
 export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: () => void; onSent: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [who, setWho] = useState<Who | null>(null);
+  const [who, setWho] = useState<Who | 'doubted' | null>(null);
   const [{ line, next }] = useState(() => offer(day, todayIso()));
   const [name, setName] = useState('');
   const [stage, setStage] = useState<Stage>({ at: 'name' });
+  const [sent, setSent] = useState(false);
   const hunch = stage.at === 'guess' ? stage.guess.who : null;
   const titleId = useId();
-
 
   useEffect(() => {
     const d = dialog.current;
@@ -279,31 +345,50 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
   }, []);
 
   const answer = (a: Who) => {
-    setWho(a);
+    setWho(a === 'girl' && hunch === 'boy' && who !== 'doubted' ? 'doubted' : a);
     sound.click();
     haptic('selection');
   };
-  const close = () => dialog.current?.close();
+  // The dialog's own close event can come late, so closing doesn't wait for it: a quick reopen would be shut by it.
+  const closed = useRef(false);
+  const finish = () => {
+    if (closed.current) return;
+    closed.current = true;
+    sound.open(false);
+    onClose();
+  };
+  const close = () => {
+    dialog.current?.close();
+    finish();
+  };
 
+  const mood = ((): Mood => {
+    if (sent) return 'post';
+    if (who === 'doubted') return 'doubt';
+    if (who === 'girl' || hunch === 'girl') return 'love';
+    if (hunch === 'boy') return 'cool';
+    if (stage.at === 'sniff') return 'sniff';
+    return stage.at === 'quiz' ? 'notes' : 'wait';
+  })();
+
+  // Pinned to the top, not centred, so the cat's ledge stays put while the steps under it change height.
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the click only closes on the backdrop; Esc already closes a modal dialog
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      onClose={() => {
-        sound.open(false);
-        onClose();
-      }}
+      onClose={finish}
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="cmdk m-auto max-h-[calc(100dvh-32px)] w-[min(460px,calc(100vw-32px))] max-w-none overflow-y-auto overscroll-contain border border-border bg-card p-0 text-foreground"
+      className="cmdk ask-out mx-auto mb-auto mt-[max(16px,9dvh)] max-h-[calc(91dvh-16px)] w-[min(460px,calc(100vw-32px))] max-w-none overflow-y-auto overscroll-contain border border-border bg-card p-0 text-foreground"
     >
-      <div className="relative p-5 sm:p-6">
-        <button type="button" aria-label="Close" onClick={close} className="press absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground">
-          <svg viewBox="0 0 12 12" aria-hidden="true" className="h-3 w-3" stroke="currentColor" strokeWidth="1.5">
-            <path d="m1 1 10 10M11 1 1 11" />
-          </svg>
-        </button>
-        <h3 id={titleId} className={who === 'boy' ? 'sr-only' : 'mb-5 pr-9 text-[20px] leading-snug'}>
+      <button type="button" aria-label="Close" onClick={close} className="press absolute right-1.5 top-1.5 z-10 grid h-11 w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground">
+        <svg viewBox="0 0 12 12" aria-hidden="true" className="h-3 w-3" stroke="currentColor" strokeWidth="1.5">
+          <path d="m1 1 10 10M11 1 1 11" />
+        </svg>
+      </button>
+      {who !== 'boy' && <CatStage mood={mood} steps={stage.at === 'name' ? name.length : 0} />}
+      <div className="p-5 sm:p-6">
+        <h3 id={titleId} className={who === 'boy' ? 'sr-only' : 'mb-5 text-[20px] leading-snug'}>
           {who === 'boy' ? (
             'No boys allowed'
           ) : (
@@ -313,7 +398,18 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
           )}
         </h3>
         {who === null && <Asking stage={stage} setStage={setStage} name={name} setName={setName} day={day} answer={answer} close={close} />}
-        {who === 'girl' && <Girls next={next} name={name} doubted={hunch === 'boy'} onSent={onSent} />}
+        {who === 'doubted' && <Doubts onGirl={() => answer('girl')} onBoy={() => answer('boy')} />}
+        {who === 'girl' && (
+          <Girls
+            next={next}
+            name={name}
+            doubted={hunch === 'boy'}
+            onSent={() => {
+              setSent(true);
+              onSent();
+            }}
+          />
+        )}
         {who === 'boy' && <Boys fooled={hunch === 'girl'} />}
       </div>
     </dialog>

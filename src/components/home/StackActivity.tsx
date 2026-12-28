@@ -214,10 +214,10 @@ const commitNote = (day: Day) => {
 
 /** The joke under the commit grid: the same year, counted in hours spent talking to girls. A click opens AskOut. */
 function GirlsGrid({ days }: { days: Day[] | null }) {
-  const [asking, setAsking] = useState<{ day: string | null } | null>(null);
+  const [asking, setAsking] = useState<{ day: string | null; at: number } | null>(null);
   const [asked, setAsked] = useState<{ day: string | null } | null>(null);
   const ask = (day: string | null) => {
-    setAsking({ day });
+    setAsking({ day, at: Date.now() });
     sound.open(true);
     haptic('selection');
   };
@@ -251,7 +251,7 @@ function GirlsGrid({ days }: { days: Day[] | null }) {
           <p className="pt-0.5">Rounded down to the nearest hour. Mom, the cat and code review don’t count.</p>
         </CollapsiblePanel>
       </Collapsible>
-      {asking && <AskOut day={asking.day} onClose={() => setAsking(null)} onSent={() => setAsked(asking)} />}
+      {asking && <AskOut key={asking.at} day={asking.day} onClose={() => setAsking(null)} onSent={() => setAsked(asking)} />}
     </div>
   );
 }

@@ -361,6 +361,99 @@
     transform-origin: 50% 0;
   }
 }
+/* The cat on the ledge of the ask-out dialog (AskCat.tsx). Every move is in whole pixels, and each plays once. */
+/* One pixel of the drawing: 4px on the ledge, 1 inside an SVG. */
+.ask-cat {
+  --u: 4px;
+}
+.ask-pencil,
+.bouncer {
+  --u: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-mood='sniff'] .ask-cat {
+    animation: ask-sniff 240ms steps(1, end) 5;
+  }
+  [data-mood='love'] .ask-cat {
+    animation: ask-hop 320ms steps(1, end) 3;
+  }
+  .ask-heart {
+    animation: ask-heart 1100ms steps(9, end) backwards;
+    animation-delay: calc(var(--n) * 160ms);
+  }
+  .ask-shades {
+    animation: ask-shades 700ms steps(9, end) backwards;
+  }
+  .ask-pencil {
+    animation: ask-sniff 260ms steps(1, end) 6;
+  }
+  [data-mood='post'] .ask-cat {
+    animation: ask-post 1700ms linear;
+  }
+  [data-mood='post'] .ask-letter {
+    animation: ask-gone 1700ms steps(1, end) forwards;
+  }
+  .knocked .bouncer {
+    animation: ask-hop 320ms steps(1, end);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-letter {
+    display: none;
+  }
+}
+@keyframes ask-sniff {
+  0% {
+    transform: translate(calc(var(--u) * -1), 0);
+  }
+  50% {
+    transform: translate(0, var(--u));
+  }
+}
+@keyframes ask-hop {
+  0% {
+    transform: translateY(calc(var(--u) * -1));
+  }
+  30% {
+    transform: translateY(calc(var(--u) * -3));
+  }
+  70% {
+    transform: translateY(calc(var(--u) * -1));
+  }
+}
+@keyframes ask-heart {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes ask-shades {
+  from {
+    transform: translateY(-14px);
+  }
+}
+/* Off the left edge with the letter, then back in from the right without it. */
+@keyframes ask-post {
+  55% {
+    transform: translateX(-400px);
+    opacity: 1;
+  }
+  55.1% {
+    transform: translateX(140px);
+  }
+}
+@keyframes ask-gone {
+  55% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* The no-boys-allowed sign rattles once per knock (AskOut.tsx), in whole pixels like the rest of the art. */
 @media (prefers-reduced-motion: no-preference) {
   .knocked {

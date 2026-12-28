@@ -207,7 +207,8 @@ describe('girls grid', () => {
     expect(screen.getByRole('dialog', { name: /Valentine’s Day. You’re \d+ days late/ })).toBeInTheDocument();
     await user.type(screen.getByLabelText('Who’s asking?'), 'Nadia');
     await user.click(screen.getByRole('button', { name: 'Guess who I am' }));
-    expect(await screen.findByText(/^You’re a/)).toHaveTextContent(/^You’re a girl. 9\d% sure.$/);
+    expect(screen.getByRole('status')).toHaveTextContent('Sniffing “Nadia”…');
+    expect(await screen.findByText(/^You’re a/, {}, { timeout: 3000 })).toHaveTextContent(/^You’re a girl. 9\d% sure.$/);
     await user.click(screen.getByRole('button', { name: 'I’m a girl' }));
 
     const name = screen.getByLabelText('Author');
@@ -230,22 +231,31 @@ describe('girls grid', () => {
     expect(cells[1].getAttribute('fill')).not.toBe(cells[0].getAttribute('fill'));
   });
 
-  test('boys only ever get as far as GitHub', async () => {
+  test('a boy never sees the form: he gets the cat, then a job as wingman', async () => {
     const { user, cells } = await openGrid();
     await user.click(screen.getByRole('button', { name: 'Help fix this' }));
     expect(screen.getByRole('dialog', { name: /^You can fix this graph. Fri, .+ is free.$/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'I’m a boy' }));
+    expect(screen.queryByRole('button', { name: 'I’m a girl' })).toBeNull(); // no way past the cat without a name
+    await user.type(screen.getByLabelText('Who’s asking?'), 'Rakib{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'I’m a boy' }, { timeout: 3000 }));
     expect(screen.getByRole('img', { name: /no boys allowed/ })).toBeInTheDocument();
     expect(screen.queryByLabelText('Author')).toBeNull();
     for (const _ of KNOCKS) await user.click(screen.getByRole('button', { name: /^Knock/ }));
     expect(screen.queryByRole('button', { name: /^Knock/ })).toBeNull();
-    const github = screen.getByRole('link', { name: 'Open a real pull request' });
-    expect(github).toHaveAttribute('href', expect.stringContaining('github.com'));
-    expect(github).toHaveFocus();
+
+    const wingman = screen.getByRole('button', { name: 'Send this to a girl' });
+    expect(wingman).toHaveFocus();
+    await user.click(wingman);
+    expect(await screen.findByRole('button', { name: 'Copied. Go be brave' })).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toContain('https://ehsiam.me/#github');
+    expect(screen.getByRole('link', { name: 'Or open a real pull request' })).toHaveAttribute('href', expect.stringContaining('github.com'));
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(cells[0].getAttribute('fill')).toBe(cells[1].getAttribute('fill'));
+    // A quick reopen starts over and stays open.
+    fireEvent.click(cells[0]);
+    expect(screen.getByLabelText('Who’s asking?')).toHaveValue('');
   });
 
   test('a name it does not know gets questions, and two answers alike settle it', async () => {
@@ -253,15 +263,17 @@ describe('girls grid', () => {
     fireEvent.click(cells[0]);
     await user.type(screen.getByLabelText('Who’s asking?'), 'Xqzv');
     await user.click(screen.getByRole('button', { name: 'Guess who I am' }));
-    await user.click(await screen.findByRole('button', { name: QUESTIONS[0].girl }));
+    await user.click(await screen.findByRole('button', { name: QUESTIONS[0].girl }, { timeout: 3000 }));
     await user.click(screen.getByRole('button', { name: QUESTIONS[1].boy }));
     await user.click(screen.getByRole('button', { name: QUESTIONS[2].boy }));
     expect(screen.getByText(/^You’re a/)).toHaveTextContent('You’re a boy.');
 
     expect(screen.getByText(VERDICTS.boy)).toBeInTheDocument();
 
-    // It is only a guess: she can still say otherwise.
+    // It is only a guess: she can still say otherwise, if she promises.
     await user.click(screen.getByRole('button', { name: 'I’m a girl' }));
+    expect(screen.queryByLabelText('Author')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'I promise, I’m a girl' }));
     expect(screen.getByText('Algorithm fired for doubting you')).toBeInTheDocument();
   });
 });

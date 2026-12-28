@@ -38,13 +38,13 @@ export function excuseFor(date: string): string {
   return OCCASIONS[date.slice(5)] ?? EXCUSES[Math.floor(Date.parse(date) / 86_400_000) % EXCUSES.length];
 }
 
-/** What the bouncer says each time a boy knocks. After the last one he is sent to GitHub. */
+/** What the bouncer says each time a boy knocks. After the last one he is offered a job. */
 export const KNOCKS = [
-  'Meow. That means no.',
+  'Meow. That means Siam only dates girls.',
   'The cat checked the list. You’re not on it.',
   'There is no list. The cat just enjoys this.',
   'Siam isn’t allowed in either. He’s outside with you.',
-  'Fine. Boys can use the back door. It’s called GitHub.',
+  'Fine. You can’t date him, but you can be his wingman.',
 ];
 
 /** Asked when a name isn't on the list. Two answers the same way settle it. */
@@ -60,5 +60,5 @@ export const QUIZ_ASIDES = ['Interesting. The cat is taking notes.', 'It’s a t
 /** Under the guess, before they confirm it. */
 export const VERDICTS = {
   girl: 'Siam needs a minute to fix his hair.',
-  boy: 'Siam got excited for nothing. Thanks for that.',
+  boy: 'Siam only dates girls. He got excited for nothing.',
 };
