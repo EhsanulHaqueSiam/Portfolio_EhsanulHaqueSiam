@@ -11,6 +11,15 @@ const LETTER = 'M-7 5h8v5h-8z';
 const LETTER_FLAP = 'M-7 5h1v1h-1zM-6 6h1v1h-1zM-5 7h1v1h-1zM-4 7h2v1h-2zM-2 7h1v1h-1zM-1 6h1v1h-1zM0 5h1v1h-1z';
 const NOTEPAD = 'M-6 4h5v6h-5z';
 
+// What it does with each plan on the form (PLANS in AskOut.tsx). Props stand to the left, where the cat looks.
+const CUP: Sprite = ['xxxxx..', 'xxxxxxx', 'xxxxx.x', 'xxxxxxx', '.xxx...'];
+const STEAM: Sprite = ['.x..x', 'x..x.', '.x..x'];
+const FUCHKA: Sprite = ['.x.x.', 'xx.xx', 'xxxxx', '.xxx.'];
+const FLOWER: Sprite = ['.x.', 'x.x', '.x.'];
+const LAPTOP: Sprite = ['xxxxxxxxx..', 'x.......x..', 'x.......x..', 'x.......x..', 'x.......x..', 'xxxxxxxxx..', 'xxxxxxxxxxx'];
+const CODE: Sprite = ['xxx.x', '.xx..', '.xxxx', 'x....'];
+
+const paws = (at: number): Sprite => CAT.map((row, y) => (y === at ? `.xx${row.slice(3)}` : row));
 const legs = (row: string): Sprite => [...CAT.slice(0, 9), '...xxxxxxxxxx....', row];
 const FRAMES = {
   sit: CAT,
@@ -18,10 +27,12 @@ const FRAMES = {
   flick: CAT_FLICK,
   runA: legs('..x..x.....x..x..'),
   runB: legs('....xx...xx......'),
+  typeA: paws(8),
+  typeB: paws(9),
 } satisfies Record<string, Sprite>;
 type Frame = keyof typeof FRAMES;
 
-export type Mood = 'wait' | 'sniff' | 'notes' | 'love' | 'cool' | 'doubt' | 'post';
+export type Mood = 'wait' | 'sniff' | 'notes' | 'love' | 'cool' | 'doubt' | 'post' | 'coffee' | 'fuchka' | 'walk' | 'laptop';
 /** What the cat does over and over in each mood: a frame, and how long it holds. Timers, so nothing repaints in between. */
 const LOOPS: Record<Mood, [Frame, number][]> = {
   wait: [['sit', 1900], ['blink', 130], ['sit', 700], ['flick', 240]],
@@ -31,13 +42,18 @@ const LOOPS: Record<Mood, [Frame, number][]> = {
   cool: [['sit', 1600], ['flick', 260]],
   doubt: [['blink', 1500], ['sit', 160]],
   post: [['runA', 90], ['runB', 90]],
+  coffee: [['sit', 1100], ['blink', 420], ['sit', 500], ['flick', 240]],
+  fuchka: [['sit', 200], ['blink', 160]],
+  walk: [['runA', 150], ['runB', 150]],
+  laptop: [['typeA', 100], ['typeB', 100], ['typeA', 100], ['typeB', 100], ['typeA', 100], ['sit', 700], ['blink', 130]],
 };
-const RUN_FOR = 1700;
+/** Moods that end, in ms. Then it sits down again. The lengths match their animations in index.css. */
+const ENDS: Partial<Record<Mood, number>> = { post: 1700, walk: 4400, fuchka: 4200 };
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-plain');
 
 /**
  * Siam's cat on a ledge across the top of the dialog, acting out what is going on: it walks along as a name is
- * typed (`steps`), sniffs it, takes notes, falls in love, puts its sunglasses on, or runs off with a letter.
+ * typed (`steps`), sniffs it, takes notes, falls in love, puts its sunglasses on, or runs off with a letter. On the form it acts out the plan she picks.
  */
 export function CatStage({ mood, steps = 0 }: { mood: Mood; steps?: number }) {
   const [frame, setFrame] = useState<Frame>('sit');
@@ -51,7 +67,7 @@ export function CatStage({ mood, steps = 0 }: { mood: Mood; steps?: number }) {
     let timer = 0;
     const started = performance.now();
     const play = (i: number) => {
-      const done = mood === 'post' && performance.now() - started > RUN_FOR;
+      const done = performance.now() - started > (ENDS[mood] ?? Infinity);
       const list = done || (walking && i >= loop.length) ? LOOPS.wait : loop;
       const [f, hold] = list[i % list.length];
       setFrame(f);
@@ -80,6 +96,25 @@ export function CatStage({ mood, steps = 0 }: { mood: Mood; steps?: number }) {
               <path d={LETTER} className="fill-[hsl(var(--crush))]" />
               <path d={LETTER_FLAP} className="fill-card" />
             </g>
+          )}
+          {mood === 'coffee' && (
+            <>
+              <path d={pixels(CUP, -9, 6)} className="fill-[hsl(var(--crush))]" />
+              <path d={pixels(STEAM, -9, 2)} className="ask-steam fill-muted-foreground" />
+            </>
+          )}
+          {mood === 'fuchka' && (
+            <>
+              <path d={pixels(FUCHKA, -12, 7)} className="fill-[hsl(var(--crush))]" />
+              <path d={pixels(FUCHKA, -3, 5)} className="ask-bite fill-[hsl(var(--crush))]" />
+            </>
+          )}
+          {mood === 'walk' && <path d={pixels(FLOWER, -1, 4)} className="fill-[hsl(var(--crush))]" />}
+          {mood === 'laptop' && (
+            <>
+              <path d={pixels(LAPTOP, -11, 4)} className="fill-[hsl(var(--crush))]" />
+              <path d={pixels(CODE, -9, 5)} className="ask-code fill-foreground" />
+            </>
           )}
           {mood === 'love' && [0, 1, 2].map((i) => <path key={i} d={pixels(HEART, [-7, 9, 1][i], [2, 0, -6][i])} className="ask-heart fill-[hsl(var(--crush))]" style={{ '--n': i } as React.CSSProperties} />)}
         </svg>

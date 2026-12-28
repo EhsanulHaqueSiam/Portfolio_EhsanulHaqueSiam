@@ -9,7 +9,10 @@ import { sound } from '../../lib/sound';
 import { CAT } from '../../world/sprites';
 import { CatStage, type Mood, pixels, SHADES } from './AskCat';
 
-const PLANS = ['Coffee', 'Fuchka', 'A long walk', 'Fixing my laptop'];
+/** The plans on the form, each with what the cat does about it. */
+const PLANS = { Coffee: 'coffee', Fuchka: 'fuchka', 'A long walk': 'walk', 'Fixing my laptop': 'laptop' } as const satisfies Record<string, Mood>;
+type Plan = keyof typeof PLANS;
+const isPlan = (value: string): value is Plan => value in PLANS;
 const CHECKS = ['Siam is free that day', 'Siam is free every day', 'Approved by Siam before you opened it'];
 const SITE = 'https://ehsiam.me';
 const REPO = `${profile.github}/Portfolio_EhsanulHaqueSiam`;
@@ -116,14 +119,15 @@ function Boys({ fooled }: { fooled: boolean }) {
   );
 }
 
-function Girls({ next, name, doubted, onSent }: { next: string; name: string; doubted: boolean; onSent: () => void }) {
+type GirlsProps = { next: string; name: string; doubted: boolean; plan: Plan; setPlan: (p: Plan) => void; onSent: () => void };
+
+function Girls({ next, name, doubted, plan, setPlan, onSent }: GirlsProps) {
   const [sent, setSent] = useState<string | null>(null);
 
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const name = String(data.get('name')).trim();
-    const plan = String(data.get('plan'));
     const when = dayName(String(data.get('day')));
     // No server: her own email app sends it, so nothing about her is stored here.
     const mail = `mailto:${profile.email}?subject=${encodeURIComponent(`${plan} on ${when}?`)}&body=${encodeURIComponent(`Hi Siam, I’m ${name}.\n\n${plan} on ${when}?\n\n(Sent from the empty graph on your website.)`)}`;
@@ -173,8 +177,17 @@ function Girls({ next, name, doubted, onSent }: { next: string; name: string; do
       </div>
       <label className="block text-[14px] text-muted-foreground">
         Changes
-        <select name="plan" className={FIELD}>
-          {PLANS.map((p) => (
+        <select
+          value={plan}
+          onChange={(e) => {
+            if (!isPlan(e.target.value)) return;
+            setPlan(e.target.value);
+            sound.meow();
+            haptic('selection');
+          }}
+          className={FIELD}
+        >
+          {Object.keys(PLANS).map((p) => (
             <option key={p}>{p}</option>
           ))}
         </select>
@@ -333,6 +346,7 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
   const [name, setName] = useState('');
   const [stage, setStage] = useState<Stage>({ at: 'name' });
   const [sent, setSent] = useState(false);
+  const [plan, setPlan] = useState<Plan>('Coffee');
   const hunch = stage.at === 'guess' ? stage.guess.who : null;
   const titleId = useId();
 
@@ -365,7 +379,8 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
   const mood = ((): Mood => {
     if (sent) return 'post';
     if (who === 'doubted') return 'doubt';
-    if (who === 'girl' || hunch === 'girl') return 'love';
+    if (who === 'girl') return PLANS[plan];
+    if (hunch === 'girl') return 'love';
     if (hunch === 'boy') return 'cool';
     if (stage.at === 'sniff') return 'sniff';
     return stage.at === 'quiz' ? 'notes' : 'wait';
@@ -404,6 +419,8 @@ export function AskOut({ day, onClose, onSent }: { day: string | null; onClose: 
             next={next}
             name={name}
             doubted={hunch === 'boy'}
+            plan={plan}
+            setPlan={setPlan}
             onSent={() => {
               setSent(true);
               onSent();

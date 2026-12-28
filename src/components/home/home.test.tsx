@@ -220,11 +220,15 @@ describe('girls grid', () => {
     expect(name).toBeInvalid();
     await user.clear(name);
     await user.type(name, 'Nadia & co');
+    const cat = document.querySelector('[data-mood]');
+    expect(cat).toHaveAttribute('data-mood', 'coffee');
     await user.selectOptions(screen.getByLabelText('Changes'), 'Fuchka');
+    expect(cat).toHaveAttribute('data-mood', 'fuchka');
     await user.click(screen.getByRole('button', { name: 'Merge into my weekend' }));
 
     const mail = new URL(screen.getByRole<HTMLAnchorElement>('link', { name: 'Try again' }).href);
     expect(mail.protocol).toBe('mailto:');
+    expect(cat).toHaveAttribute('data-mood', 'post');
     expect(mail.searchParams.get('subject')).toMatch(/^Fuchka on \w+, Feb 14\?$/);
     expect(mail.searchParams.get('body')).toContain('I’m Nadia & co.');
     expect(screen.getByText(/1 pending review/)).toBeInTheDocument();

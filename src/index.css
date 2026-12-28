@@ -393,6 +393,22 @@
   [data-mood='post'] .ask-letter {
     animation: ask-gone 1700ms steps(1, end) forwards;
   }
+  .ask-steam {
+    animation: ask-steam 1200ms steps(4, end) 5;
+  }
+  [data-mood='coffee'] .ask-cat,
+  [data-mood='laptop'] .ask-cat {
+    animation: ask-hop 320ms steps(1, end);
+  }
+  .ask-code {
+    animation: ask-code 1600ms steps(4, end) backwards;
+  }
+  .ask-bite {
+    animation: ask-bite 1400ms steps(1, end) 3 forwards;
+  }
+  [data-mood='walk'] .ask-cat {
+    animation: ask-walk 4400ms linear;
+  }
   .knocked .bouncer {
     animation: ask-hop 320ms steps(1, end);
   }
@@ -433,6 +449,59 @@
 @keyframes ask-shades {
   from {
     transform: translateY(-14px);
+  }
+}
+@keyframes ask-steam {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+@keyframes ask-code {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+/* Three bites and it is gone; the next one comes from the plate. */
+@keyframes ask-bite {
+  0% {
+    transform: translate(-4px, 2px);
+  }
+  20% {
+    transform: none;
+    clip-path: none;
+  }
+  45% {
+    clip-path: inset(0 40% 0 0);
+  }
+  65% {
+    clip-path: inset(0 80% 0 0);
+  }
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+/* Out and back, turning round at the far end. */
+@keyframes ask-walk {
+  48% {
+    transform: translateX(-190px);
+  }
+  48.1% {
+    transform: translateX(-190px) scaleX(-1);
+  }
+  99.9% {
+    transform: translateX(0) scaleX(-1);
   }
 }
 /* Off the left edge with the letter, then back in from the right without it. */
