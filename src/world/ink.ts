@@ -1,9 +1,9 @@
 import { clamp, dither, mix, noise, seeded } from './noise';
 
 /**
- * The ink that brings the night: it bursts out of the theme button in long arms, thickens until it
- * covers the page, and tears scraps off on its way. Played backwards it brings the day. All of it
- * is one map of when each world pixel gets wet, so a frame is a comparison per pixel.
+ * The ink that brings the other theme, black for night and white for day: it bursts out of the theme
+ * button in long arms, thickens until it covers the page, and tears scraps off on its way. All of
+ * it is one map of when each world pixel gets wet, so a frame is a comparison per pixel.
  * Times run from 0 to 1 over the whole switch; positions are world pixels.
  */
 export type Ink = {
@@ -19,12 +19,12 @@ export type Ink = {
   scraps: Scrap[];
 };
 type Point = { x: number; y: number };
-/** A piece of the day page, torn off at `at` and pulled into the button. */
+/** A piece of the old page, torn off at `at` and pulled into the button. */
 export type Scrap = { x: number; y: number; w: number; h: number; at: number; dur: number; bend: number; /** Pixels missing at the left and right of each row. */ torn: Array<[number, number]> };
 
-/** Fresh ink is black. Night shows through a block this long after it got wet. */
+/** Fresh ink is solid. The new page shows through a block this long after it got wet. */
 const DRY = 0.18;
-/** How long the change from black to night takes, dithered. */
+/** How long the change from ink to the new page takes, dithered. */
 const DRYING = 0.08;
 /** The last pixel is wet by then, which leaves it time to dry. */
 const LAST = 0.8;
@@ -133,13 +133,12 @@ function pace(time: Float32Array) {
 }
 
 const abgr = (r: number, g: number, b: number) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-const BLACK = abgr(0, 0, 0);
-const RIM = abgr(10, 28, 38);
-const SHEEN = abgr(44, 85, 102);
-const GLINT = abgr(143, 196, 210);
+const BLACK_INK = { body: abgr(0, 0, 0), rim: abgr(10, 28, 38), sheen: abgr(44, 85, 102), glint: abgr(143, 196, 210) };
+const WHITE_INK = { body: abgr(255, 255, 255), rim: abgr(214, 228, 236), sheen: abgr(176, 204, 218), glint: abgr(112, 158, 180) };
 
 /** One frame of the ink itself; dry and untouched pixels are left clear. */
-export function drawInk(px: Uint32Array, { W, H, wet, block, shine }: Ink, now: number) {
+export function drawInk(px: Uint32Array, { W, H, wet, block, shine }: Ink, now: number, toNight: boolean) {
+  const { body, rim, sheen, glint } = toNight ? BLACK_INK : WHITE_INK;
   px.fill(0);
   const BW = Math.ceil(W / 2);
   for (let y = 0, i = 0; y < H; y++)
@@ -147,28 +146,28 @@ export function drawInk(px: Uint32Array, { W, H, wet, block, shine }: Ink, now: 
       if (wet[i] > now) continue;
       const age = now - block[(y >> 1) * BW + (x >> 1)];
       const edge = (x > 0 && wet[i - 1] > now) || (x < W - 1 && wet[i + 1] > now) || (y > 0 && wet[i - W] > now) || (y < H - 1 && wet[i + W] > now);
-      if (edge) px[i] = RIM;
+      if (edge) px[i] = rim;
       else if (age < DRY && (age - DRY + DRYING) / DRYING < dither(x, y)) {
         const gloss = shine[i] ? noise(x * 2.3, y * 2.3) : 0;
-        px[i] = gloss > 0.62 ? GLINT : gloss > 0.42 ? SHEEN : BLACK;
+        px[i] = gloss > 0.62 ? glint : gloss > 0.42 ? sheen : body;
       }
     }
 }
 
-/** How many steps the page under the ink changes in. Each is shorter than ink stays black. */
+/** How many steps the page under the ink changes in. Each is shorter than ink stays solid. */
 export const STEPS = 24;
 
 /**
- * The part of the page that is night during step `step`, as an SVG path in CSS pixels. Its edge is
- * always under black ink, so it can lag behind the drawing without showing.
+ * The part of the page that is the new theme during step `step`, as an SVG path in CSS pixels. Its
+ * edge is always under solid ink, so it can lag behind the drawing without showing.
  */
-export function nightPath({ W, H, block }: Ink, step: number, P: number, origin: Point) {
+export function dryPath({ W, H, block }: Ink, step: number, P: number, origin: Point) {
   const now = step / STEPS - 0.02;
   const BW = Math.ceil(W / 2);
   const BH = Math.ceil(H / 2);
   const S = P * 2;
   let path = 'M0 0';
-  // Runs of night in each row, joined with the same run in the row above.
+  // Dry runs in each row, joined with the same run in the row above.
   let open = new Map<number, number>();
   for (let y = 0; y <= BH; y++) {
     const next = new Map<number, number>();
@@ -190,7 +189,7 @@ export function nightPath({ W, H, block }: Ink, step: number, P: number, origin:
   return path;
 }
 
-/** Copies the scraps in the air from `page`, a picture of the day page, onto `g`. Both are in CSS pixels. */
+/** Copies the scraps in the air from `page`, a picture of the old page, onto `g`. Both are in CSS pixels. */
 export function drawScraps(g: CanvasRenderingContext2D, page: CanvasImageSource, { scraps, from }: Ink, now: number, P: number) {
   for (const s of scraps) {
     const q = (now - s.at) / s.dur;

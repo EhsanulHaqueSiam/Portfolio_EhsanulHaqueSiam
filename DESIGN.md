@@ -104,8 +104,8 @@ years, counts and repo slugs. No uppercase labels and no small line above a titl
 ## 5. Components
 
 - **Nav:** fixed; page color fades in behind it after the first 40px (always, on inner pages).
-- **Theme button** (`ThemeToggle`, `lib/spill.ts`): black ink bursts out of it, tears scraps off the day page and leaves
-  night where it dries; for day it all runs backwards. A second press skips to the end. ⌘K uses a plain circle.
+- **Theme button** (`ThemeToggle`, `lib/spill.ts`): ink bursts out of it, black for night and white for day,
+  tears scraps off the old page and leaves the new one where it dries. A second press skips to the end. ⌘K uses a plain circle.
 - **Years** (`Gauge`): the current year on the right edge; hover or focus shows all six as links.
 - **Cat:** sits on the lip, rides the falls in a barrel, dives in a bubble, sleeps by the fire. It is
   a button that tells one true fact per click (`data/catFacts.ts`).

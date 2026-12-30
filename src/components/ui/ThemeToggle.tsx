@@ -35,8 +35,7 @@ const PRESS_MS = 400;
 
 /**
  * Switches light/dark and saves the choice in localStorage `theme`. From a button (`from`, its
- * middle on screen) ink bursts out and brings the night, or runs back in for the day
- * (lib/spill.ts); from the command menu the new theme grows as a circle. Pressing again while it
+ * middle on screen) ink bursts out and leaves the new theme where it dries (lib/spill.ts); from the command menu the new theme grows as a circle. Pressing again while it
  * plays skips to the end. Without View Transitions, with reduced motion or in the plain version it
  * switches instantly.
  */
@@ -62,13 +61,12 @@ export function toggleTheme(from?: { x: number; y: number }) {
     return apply();
   }
 
-  if (from) sound.ink(toNight);
+  if (from) sound.ink();
   else sound.whoosh();
   const reveal: Reveal = from ? createSpill(from, toNight) : circle;
-  // Page transitions are paused so colors don't fade after, and in CSS the page on top starts
+  // Page transitions are paused so colors don't fade after, and in CSS the new page starts
   // clipped away, so no frame shows it whole before the animation begins.
   root.classList.add('theme-vt');
-  root.classList.toggle('theme-vt-back', from !== undefined && !toNight);
   const thaw = freezeWorld();
   const vt = doc.startViewTransition(() => {
     thaw();
@@ -95,7 +93,7 @@ export function toggleTheme(from?: { x: number; y: number }) {
     // A finished animation would still clip the pages of the next switch.
     clip?.cancel();
     reveal.clean?.();
-    root.classList.remove('theme-vt', 'theme-vt-back');
+    root.classList.remove('theme-vt');
   });
 }
 

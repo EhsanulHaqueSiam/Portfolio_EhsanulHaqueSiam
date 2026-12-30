@@ -714,8 +714,7 @@
   100% { transform: none; }
 }
 
-/* Theme switch (ThemeToggle.tsx): the new theme grows as a circle or under ink. Back to day, the
-   night page lies on top instead and shrinks with the ink. */
+/* Theme switch (ThemeToggle.tsx): the new theme grows as a circle or under ink. */
 .theme-vt::view-transition-old(root),
 .theme-vt::view-transition-new(root) {
   animation: none;
@@ -723,12 +722,6 @@
 }
 .theme-vt::view-transition-new(root) {
   clip-path: inset(50%);
-}
-.theme-vt-back::view-transition-new(root) {
-  clip-path: none;
-}
-.theme-vt-back::view-transition-old(root) {
-  z-index: 1;
 }
 /* The ink itself (lib/spill.ts), a live picture above both pages. */
 .spill {

@@ -1,4 +1,4 @@
-import { createInk, drawInk, drawScraps, type Ink, nightPath, STEPS } from '../world/ink';
+import { createInk, drawInk, drawScraps, dryPath, type Ink, STEPS } from '../world/ink';
 import { pixelSize } from '../world/mount';
 
 const SPILL_MS = 1700;
@@ -79,9 +79,8 @@ export function freezeWorld() {
 }
 
 /**
- * The ink switch (world/ink.ts), over a view transition that holds both themes as pictures. Going
- * to night the new page is clipped to the ink; going to day the old one is, and the ink runs back
- * into the button. `cover` goes inside the transition's update, `run` once it is ready.
+ * The ink switch (world/ink.ts), over a view transition that holds both themes as pictures. The new
+ * page is clipped to where the ink has dried. `cover` goes inside the transition's update, `run` once it is ready.
  */
 export function createSpill(at: { x: number; y: number }, toNight: boolean) {
   const shot = shotFrom(at);
@@ -93,40 +92,37 @@ export function createSpill(at: { x: number; y: number }, toNight: boolean) {
   const layer = canvasOf(ink.W, ink.H);
   const lg = layer.getContext('2d');
   const image = lg?.createImageData(ink.W, ink.H);
-  // The scraps are always day, so they are taken before it goes or after it comes.
-  let page = toNight ? picture(shot) : null;
+  const page = picture(shot);
 
   const draw = (now: number) => {
     if (!g || !lg || !image) return;
-    drawInk(new Uint32Array(image.data.buffer), ink, now);
+    drawInk(new Uint32Array(image.data.buffer), ink, now, toNight);
     lg.putImageData(image, 0, 0);
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, w, h);
     g.drawImage(layer, 0, 0, w, h);
-    if (page) drawScraps(g, page, ink, now, P);
+    drawScraps(g, page, ink, now, P);
   };
 
   return {
     cover: () => {
       document.body.append(canvas);
-      draw(toNight ? 0 : 1);
+      draw(0);
     },
     run: () => {
-      page ??= picture(shot);
       const root = document.documentElement;
       // On phones the pictures start above the page, behind the address bar.
       const { e: x, f: y } = new DOMMatrix(getComputedStyle(root, '::view-transition-group(spill)').transform);
-      const steps = Array.from({ length: STEPS }, (_, i) => nightPath(ink, i, P, { x, y }));
-      if (!toNight) steps.reverse();
+      const steps = Array.from({ length: STEPS }, (_, i) => dryPath(ink, i, P, { x, y }));
       const clip = root.animate(
         [...steps, steps[STEPS - 1]].map((path) => ({ clipPath: `path("${path}")`, easing: 'step-end' })),
-        { duration: SPILL_MS, fill: 'forwards', pseudoElement: `::view-transition-${toNight ? 'new' : 'old'}(root)` },
+        { duration: SPILL_MS, fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
       );
       const frame = () => {
         if (!canvas.isConnected) return;
         // Off the clip's own clock, so the two never drift apart.
         const t = Math.min(1, Number(clip.currentTime ?? 0) / SPILL_MS);
-        draw(toNight ? t : 1 - t);
+        draw(t);
         if (t < 1) requestAnimationFrame(frame);
       };
       frame();
