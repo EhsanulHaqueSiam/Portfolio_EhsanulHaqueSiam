@@ -171,6 +171,15 @@ export const sound = {
     osc.start(t);
     osc.stop(t + 0.36);
   },
+  /** The ink switch: a wet rush with drips, falling in pitch for night and rising for day. */
+  ink: (toNight: boolean) => {
+    if (toNight) grain(1100, 160, 1.3, 0.16, 0.7);
+    else grain(200, 1500, 1.3, 0.1, 0.7);
+    const drips = toNight ? [520, 430, 350, 270] : [270, 350, 430, 520];
+    drips.forEach((f, i) => {
+      setTimeout(() => tone(f, 0.13, 0.06, 0.45), 60 + i * 230);
+    });
+  },
   /** Soft filtered-noise sweep for the theme reveal. */
   whoosh: () => {
     const a = live();

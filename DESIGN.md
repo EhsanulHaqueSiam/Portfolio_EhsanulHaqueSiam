@@ -58,6 +58,7 @@ pipe, 2022 on the seabed by a drowned AIUB globe building. Siam's cat makes the 
   hidden, off screen or in a background tab.
 - `snow.ts`, `snowart.ts`, `letters.ts`: the winter snow: how it moves, how it is drawn, and the
   letter tops it settles on.
+- `ink.ts`: the ink of the theme switch: when each world pixel gets wet, and one frame of it.
 - `strip.ts`: inner pages open on a band of the same world at their subject's year (`depthOf`).
 - `bun scripts/world-shot.ts out.png day 360 225 0,700,0.999` renders frames to a PNG with no
   browser. Use it to check art changes in both themes and at phone width (130 281). A last argument
@@ -103,6 +104,8 @@ years, counts and repo slugs. No uppercase labels and no small line above a titl
 ## 5. Components
 
 - **Nav:** fixed; page color fades in behind it after the first 40px (always, on inner pages).
+- **Theme button** (`ThemeToggle`, `lib/spill.ts`): black ink bursts out of it, tears scraps off the day page and leaves
+  night where it dries; for day it all runs backwards. A second press skips to the end. ⌘K uses a plain circle.
 - **Years** (`Gauge`): the current year on the right edge; hover or focus shows all six as links.
 - **Cat:** sits on the lip, rides the falls in a barrel, dives in a bubble, sleeps by the fire. It is
   a button that tells one true fact per click (`data/catFacts.ts`).
@@ -124,7 +127,8 @@ years, counts and repo slugs. No uppercase labels and no small line above a titl
 
 ## 6. Motion
 
-- The world is the motion. Interface motion stays under 250ms, transform and opacity only.
+- The world is the motion. Interface motion stays under 250ms, transform and opacity only. The
+  theme button's ink (1.7s) is the one exception.
 - Clicking empty scenery splashes above water and bubbles below it.
 - `prefers-reduced-motion`: the world is a still that redraws on scroll, and the snow lies still. No JavaScript: a still
   image of the first screen (`public/images/descent-*.webp`).
