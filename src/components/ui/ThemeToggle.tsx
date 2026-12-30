@@ -1,9 +1,11 @@
 import { useRef, useSyncExternalStore } from 'react';
 import { haptic } from '../../lib/haptics';
 import { sound } from '../../lib/sound';
+import { createSpill, freezeWorld } from '../../lib/spill';
 import { MoonIcon, SunIcon } from './Icons';
 
-type VTDocument = Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } };
+type Transition = { ready: Promise<void>; finished: Promise<void>; skipTransition: () => void };
+type VTDocument = Document & { startViewTransition?: (cb: () => void) => Transition };
 
 export const isDark = () => document.documentElement.classList.contains('dark');
 export const subscribeTheme = (cb: () => void) => {
@@ -12,50 +14,90 @@ export const subscribeTheme = (cb: () => void) => {
   return () => mo.disconnect();
 };
 
+/** How a switch looks: `cover` runs as the theme changes, `run` once both themes are on screen as pictures. */
+type Reveal = { cover?: () => void; run: () => Animation; clean?: () => void };
+
+/** The new theme grows from the top middle as a circle. */
+const circle: Reveal = {
+  run: () => {
+    const at = `at ${innerWidth / 2}px 0px`;
+    return document.documentElement.animate(
+      { clipPath: [`circle(0px ${at})`, `circle(${Math.hypot(innerWidth / 2, innerHeight)}px ${at})`] },
+      { duration: 600, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
+    );
+  },
+};
+
+let running: Transition | null = null;
+/** When a press last skipped a switch. The click that ends that press may land on the button. */
+let skippedAt = Number.NEGATIVE_INFINITY;
+const PRESS_MS = 400;
+
 /**
- * Switches light/dark. The new theme grows out of `from` (a point on screen) as a circle
- * (View Transitions + clip-path, like Magic UI's Animated Theme Toggler), with a whoosh.
- * Saves the choice in localStorage `theme`. Without View Transitions, or with reduced
- * motion, it switches instantly. The header button and the command menu both use it.
+ * Switches light/dark and saves the choice in localStorage `theme`. From a button (`from`, its
+ * middle on screen) ink bursts out and leaves the new theme where it dries (lib/spill.ts); from the command menu the new theme grows as a circle. Pressing again while it
+ * plays skips to the end. Without View Transitions, with reduced motion or in the plain version it
+ * switches instantly.
  */
 export function toggleTheme(from?: { x: number; y: number }) {
+  if (running) return running.skipTransition();
+  if (performance.now() - skippedAt < PRESS_MS) return;
   const root = document.documentElement;
-  const next = isDark() ? 'light' : 'dark';
+  const toNight = !isDark();
   const apply = () => {
-    root.classList.toggle('dark', next === 'dark');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#000000' : '#ffffff');
+    root.classList.toggle('dark', toNight);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', toNight ? '#000000' : '#ffffff');
     try {
-      localStorage.setItem('theme', next);
+      localStorage.setItem('theme', toNight ? 'dark' : 'light');
     } catch {
       /* private mode */
     }
   };
-  sound.whoosh();
   haptic('selection');
 
   const doc = document as VTDocument;
-  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || root.hasAttribute('data-plain')) return apply();
+  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || root.hasAttribute('data-plain')) {
+    sound.whoosh();
+    return apply();
+  }
 
-  const x = from?.x ?? innerWidth / 2;
-  const y = from?.y ?? 0;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  // The new snapshot starts clipped to a dot in CSS, so no frame shows it whole
-  // before the animation begins; page transitions are paused so colors don't fade after.
-  root.style.setProperty('--vt-from', `circle(0px at ${x}px ${y}px)`);
+  if (from) sound.ink();
+  else sound.whoosh();
+  const reveal: Reveal = from ? createSpill(from, toNight) : circle;
+  // Page transitions are paused so colors don't fade after, and in CSS the new page starts
+  // clipped away, so no frame shows it whole before the animation begins.
   root.classList.add('theme-vt');
-  const vt = doc.startViewTransition(apply);
-  vt.ready
-    .then(() => {
-      root.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        { duration: 600, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
-      );
-    })
-    .catch(() => {});
-  vt.finished.finally(() => root.classList.remove('theme-vt'));
+  const thaw = freezeWorld();
+  const vt = doc.startViewTransition(() => {
+    thaw();
+    apply();
+    reveal.cover?.();
+  });
+  running = vt;
+  const skip = () => {
+    skippedAt = performance.now();
+    vt.skipTransition();
+  };
+  addEventListener('pointerdown', skip);
+  let clip: Animation | undefined;
+  // It rejects when a switch is skipped before it starts.
+  vt.ready.then(
+    () => {
+      clip = reveal.run();
+    },
+    () => {},
+  );
+  vt.finished.finally(() => {
+    running = null;
+    removeEventListener('pointerdown', skip);
+    // A finished animation would still clip the pages of the next switch.
+    clip?.cancel();
+    reveal.clean?.();
+    root.classList.remove('theme-vt');
+  });
 }
 
-/** Light/dark toggle button; the new theme grows out of it. */
+/** Light/dark toggle button; the ink comes out of it. */
 export function ThemeToggle({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLButtonElement>(null);
   const dark = useSyncExternalStore(subscribeTheme, isDark, () => true);

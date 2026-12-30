@@ -69,6 +69,7 @@ src/
 │                             #   Rows helpers, icons + brandPaths (Simple Icons, CC0)
 ├── components/Resume.tsx     # CV overlay: #resume, and #resume-print for hq's PDF printer
 ├── components/ui/            # Icons, ThemeToggle (still used)
+├── lib/spill.ts              # the theme button's ink over a view transition (drawing in world/ink.ts)
 ├── lib/sound.ts              # synthesized Web Audio UI sounds, toggle persisted in localStorage `sound`
 ├── lib/winter.ts             # winter on/off (Dec to Feb, or the visitor's choice) and the saved snowman
 ├── lib/haptics.ts            # haptic(): web-haptics presets (rigid, selection, success), touch only

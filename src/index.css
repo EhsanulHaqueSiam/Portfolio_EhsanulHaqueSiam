@@ -714,14 +714,29 @@
   100% { transform: none; }
 }
 
-/* Theme switch: the new theme grows as a circle from the toggle (ThemeToggle.tsx). */
+/* Theme switch (ThemeToggle.tsx): the new theme grows as a circle or under ink. */
 .theme-vt::view-transition-old(root),
 .theme-vt::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 .theme-vt::view-transition-new(root) {
-  clip-path: var(--vt-from);
+  clip-path: inset(50%);
+}
+/* The ink itself (lib/spill.ts), a live picture above both pages. */
+.spill {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  pointer-events: none;
+  view-transition-name: spill;
+}
+/* biome-ignore lint/correctness/noUnknownTypeSelector: the name of a view transition, not a tag */
+.theme-vt::view-transition-group(spill),
+/* biome-ignore lint/correctness/noUnknownTypeSelector: as above */
+.theme-vt::view-transition-new(spill) {
+  animation: none;
 }
 .theme-vt *,
 .theme-vt *::before,
