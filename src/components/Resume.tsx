@@ -163,7 +163,7 @@ function OpenSource({ detailed = false }: { detailed?: boolean }) {
         ? openSource.map(({ repo, name, stars, merged }) => (
             <Item key={repo}>
               <Row left={<><b>{name}</b> | <i>{repo}</i></>} right={kStars(stars)} />
-              <Bullets items={merged.map((p) => <Link href={`https://github.com/${repo}/pull/${p.number}`}>{prTitle(p.title)} (#{p.number}{p.note ? `, ${p.note}` : ''})</Link>)} />
+              <Bullets items={merged.map((p) => <Link key={p.number} href={`https://github.com/${repo}/pull/${p.number}`}>{prTitle(p.title)} (#{p.number}{p.note ? `, ${p.note}` : ''})</Link>)} />
             </Item>
           ))
         : <Bullets items={openSource.map((r) => r.line)} />}
@@ -276,7 +276,7 @@ function CvSheet() {
         ))}
       </Section>
       <Section title="Publications">
-        <Bullets items={publications.filter((p) => !isTalk(p)).map((p) => <Citation p={p} />)} />
+        <Bullets items={publications.filter((p) => !isTalk(p)).map((p) => <Citation key={p.title} p={p} />)} />
       </Section>
       <Section title="Research Experience">
         {listed.filter(isResearch).map((e) => <Entry key={e.company} e={e} />)}
