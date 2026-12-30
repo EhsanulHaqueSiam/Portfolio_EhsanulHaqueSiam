@@ -140,6 +140,9 @@ const lastModified = new Date().toISOString().slice(0, 10);
     <link rel="preload" as="font" type="font/woff2" crossorigin href={serifWoff2} />
     <link rel="preload" as="font" type="font/woff2" crossorigin href={geistWoff2} />
 
+    <!-- Vercel Web Analytics: no cookies, served from this domain. Follows ClientRouter page swaps by itself. -->
+    {import.meta.env.PROD && <script is:inline defer src="/_vercel/insights/script.js" />}
+
     <!-- Structured Data -->
     {/* Escape `<` so third-party text (Crossref authors) can never close the script tag. */}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} is:inline />}
